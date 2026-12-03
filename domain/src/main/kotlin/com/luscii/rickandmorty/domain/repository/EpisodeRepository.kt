@@ -11,5 +11,6 @@ interface EpisodeRepository {
     /** Emits null until the first successful refresh. */
     fun observeLastRefreshed(): Flow<Instant?>
 
+    /** Returns a failure when the refresh fails. Cancellation is rethrown, never wrapped in the result. */
     suspend fun refresh(): Result<Unit>
 }
