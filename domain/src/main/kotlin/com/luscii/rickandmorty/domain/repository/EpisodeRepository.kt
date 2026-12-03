@@ -5,6 +5,8 @@ import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 interface EpisodeRepository {
+    fun observeEpisodes(): Flow<List<Episode>>
+
     /** Emits null while the episode is not stored locally. */
     fun observeEpisode(id: Int): Flow<Episode?>
 
