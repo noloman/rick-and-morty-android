@@ -19,11 +19,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    testOptions {
-        // android.util.Log is a stub that throws in local unit tests
-        unitTests.isReturnDefaultValues = true
-    }
 }
 
 dependencies {
