@@ -7,17 +7,17 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class CharacterDto(
-    val id: Int,
-    val name: String,
-    val status: String,
-    val species: String,
-    val origin: OriginDto,
+    @SerialName("id") val id: Int,
+    @SerialName("name") val name: String,
+    @SerialName("status") val status: String,
+    @SerialName("species") val species: String,
+    @SerialName("origin") val origin: OriginDto,
     @SerialName("image") val imageUrl: String,
     @SerialName("episode") val episodeUrls: List<String>,
 )
 
 @Serializable
-internal data class OriginDto(val name: String)
+internal data class OriginDto(@SerialName("name") val name: String)
 
 internal fun CharacterDto.toDomain() = Character(
     id = id,

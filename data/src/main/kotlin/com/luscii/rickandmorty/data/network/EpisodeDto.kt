@@ -12,8 +12,8 @@ import java.util.logging.Logger
 
 @Serializable
 internal data class EpisodeDto(
-    val id: Int,
-    val name: String,
+    @SerialName("id") val id: Int,
+    @SerialName("name") val name: String,
     @SerialName("air_date") val airDate: String,
     @SerialName("episode") val code: String,
     @SerialName("characters") val characterUrls: List<String>,
