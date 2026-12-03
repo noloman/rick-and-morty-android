@@ -1,6 +1,6 @@
 package com.luscii.rickandmorty.data.network
 
-import com.luscii.rickandmorty.domain.model.Episode
+import com.luscii.rickandmorty.data.database.EpisodeEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,7 +20,7 @@ class EpisodeDtoTest {
 
     @Test
     fun `maps every field`() {
-        val expected = Episode(
+        val expected = EpisodeEntity(
             id = 1,
             name = "Pilot",
             airDate = LocalDate.of(2013, 12, 2),
@@ -28,19 +28,19 @@ class EpisodeDtoTest {
             characterIds = listOf(1, 35),
         )
 
-        assertEquals(expected, dto.toDomain())
+        assertEquals(expected, dto.toEntity())
     }
 
     @Test
     fun `unexpected air date becomes null`() {
-        assertNull(dto.copy(airDate = "2013-12-02").toDomain().airDate)
-        assertNull(dto.copy(airDate = "").toDomain().airDate)
+        assertNull(dto.copy(airDate = "2013-12-02").toEntity().airDate)
+        assertNull(dto.copy(airDate = "").toEntity().airDate)
     }
 
     @Test
     fun `malformed character URLs are skipped`() {
         val urls = listOf("https://rickandmortyapi.com/api/character/", "not a url", ".../character/7")
 
-        assertEquals(listOf(7), dto.copy(characterUrls = urls).toDomain().characterIds)
+        assertEquals(listOf(7), dto.copy(characterUrls = urls).toEntity().characterIds)
     }
 }
