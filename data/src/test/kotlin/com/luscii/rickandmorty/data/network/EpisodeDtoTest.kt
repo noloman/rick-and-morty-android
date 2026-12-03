@@ -1,0 +1,46 @@
+package com.luscii.rickandmorty.data.network
+
+import com.luscii.rickandmorty.domain.model.Episode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+
+class EpisodeDtoTest {
+    private val dto = EpisodeDto(
+        id = 1,
+        name = "Pilot",
+        airDate = "December 2, 2013",
+        code = "S01E01",
+        characterUrls = listOf(
+            "https://rickandmortyapi.com/api/character/1",
+            "https://rickandmortyapi.com/api/character/35",
+        ),
+    )
+
+    @Test
+    fun `maps every field`() {
+        val expected = Episode(
+            id = 1,
+            name = "Pilot",
+            airDate = LocalDate.of(2013, 12, 2),
+            code = "S01E01",
+            characterIds = listOf(1, 35),
+        )
+
+        assertEquals(expected, dto.toDomain())
+    }
+
+    @Test
+    fun `unexpected air date becomes null`() {
+        assertNull(dto.copy(airDate = "2013-12-02").toDomain().airDate)
+        assertNull(dto.copy(airDate = "").toDomain().airDate)
+    }
+
+    @Test
+    fun `malformed character URLs are skipped`() {
+        val urls = listOf("https://rickandmortyapi.com/api/character/", "not a url", ".../character/7")
+
+        assertEquals(listOf(7), dto.copy(characterUrls = urls).toDomain().characterIds)
+    }
+}
