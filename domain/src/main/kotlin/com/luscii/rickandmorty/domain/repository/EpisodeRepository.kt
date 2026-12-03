@@ -1,0 +1,15 @@
+package com.luscii.rickandmorty.domain.repository
+
+import com.luscii.rickandmorty.domain.model.Episode
+import java.time.Instant
+import kotlinx.coroutines.flow.Flow
+
+interface EpisodeRepository {
+    /** Emits null while the episode is not stored locally. */
+    fun observeEpisode(id: Int): Flow<Episode?>
+
+    /** Emits null until the first successful refresh. */
+    fun observeLastRefreshed(): Flow<Instant?>
+
+    suspend fun refresh(): Result<Unit>
+}

@@ -14,3 +14,9 @@ kotlin {
         jvmTarget = JvmTarget.JVM_17
     }
 }
+
+dependencies {
+    api(libs.kotlinx.coroutines.core)
+
+    testImplementation(libs.junit)
+}
