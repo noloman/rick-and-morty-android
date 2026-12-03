@@ -1,0 +1,41 @@
+package com.luscii.rickandmorty.data.repository
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import com.luscii.rickandmorty.data.database.EpisodeDao
+import com.luscii.rickandmorty.data.database.toDomain
+import com.luscii.rickandmorty.data.network.RickAndMortyApi
+import com.luscii.rickandmorty.data.network.toEntity
+import com.luscii.rickandmorty.domain.model.Episode
+import com.luscii.rickandmorty.domain.repository.EpisodeRepository
+import java.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val LAST_REFRESHED = longPreferencesKey("episodes_last_refreshed")
+
+internal class EpisodeRepositoryImpl(
+    private val api: RickAndMortyApi,
+    private val episodeDao: EpisodeDao,
+    private val preferences: DataStore<Preferences>,
+) : EpisodeRepository {
+    override fun observeEpisodes(): Flow<List<Episode>> =
+        episodeDao.observeAll().map { episodes -> episodes.map { it.toDomain() } }
+
+    override fun observeEpisode(id: Int): Flow<Episode?> =
+        episodeDao.observe(id).map { it?.toDomain() }
+
+    override fun observeLastRefreshed(): Flow<Instant?> =
+        preferences.data.map { it[LAST_REFRESHED]?.let(Instant::ofEpochMilli) }
+
+    override suspend fun refresh(): Result<Unit> = resultOf {
+        val firstPage = api.getEpisodes(page = 1)
+        val otherPages = (2..firstPage.info.pages).map { api.getEpisodes(page = it) }
+        val episodes = (listOf(firstPage) + otherPages).flatMap { it.results }
+
+        episodeDao.replaceAll(episodes.map { it.toEntity() })
+        preferences.edit { it[LAST_REFRESHED] = Instant.now().toEpochMilli() }
+    }
+}
