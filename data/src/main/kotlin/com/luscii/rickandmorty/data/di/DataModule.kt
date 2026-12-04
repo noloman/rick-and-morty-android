@@ -25,6 +25,7 @@ val dataModule = module {
             .build()
     }
     single { get<RickAndMortyDatabase>().episodeDao() }
+    single { get<RickAndMortyDatabase>().characterDao() }
     single<DataStore<Preferences>> {
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -32,5 +33,5 @@ val dataModule = module {
         )
     }
     single<EpisodeRepository> { EpisodeRepositoryImpl(get(), get(), get()) }
-    single<CharacterRepository> { CharacterRepositoryImpl(get()) }
+    single<CharacterRepository> { CharacterRepositoryImpl(get(), get()) }
 }

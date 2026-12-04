@@ -1,7 +1,6 @@
 package com.luscii.rickandmorty.data.network
 
-import com.luscii.rickandmorty.domain.model.Character
-import com.luscii.rickandmorty.domain.model.CharacterStatus
+import com.luscii.rickandmorty.data.database.CharacterEntity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,19 +18,12 @@ internal data class CharacterDto(
 @Serializable
 internal data class OriginDto(@SerialName("name") val name: String)
 
-internal fun CharacterDto.toDomain() = Character(
+internal fun CharacterDto.toEntity() = CharacterEntity(
     id = id,
     name = name,
-    status = parseStatus(status),
+    status = status,
     species = species,
     originName = origin.name,
     imageUrl = imageUrl,
     episodeCount = episodeUrls.size,
 )
-
-private fun parseStatus(text: String): CharacterStatus =
-    when (text.lowercase()) {
-        "alive" -> CharacterStatus.ALIVE
-        "dead" -> CharacterStatus.DEAD
-        else -> CharacterStatus.UNKNOWN
-    }
