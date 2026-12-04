@@ -10,7 +10,10 @@ import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -60,6 +63,21 @@ class EpisodeRepositoryImplTest {
         assertEquals(RefreshError.Network, repository.refresh())
         assertEquals(listOf(1), repository.observeEpisodes().first().map { it.id })
         assertEquals(lastRefreshed, repository.observeLastRefreshed().first())
+    }
+
+    @Test
+    fun `refreshes do not overlap`() = runTest {
+        val events = mutableListOf<String>()
+        api.episodes = {
+            events += "start"
+            delay(100)
+            events += "end"
+            EpisodePageDto(PageInfoDto(pages = 1), listOf(episode(id = 1)))
+        }
+
+        List(2) { launch { repository.refresh() } }.joinAll()
+
+        assertEquals(listOf("start", "end", "start", "end"), events)
     }
 
     @Test
