@@ -1,13 +1,17 @@
 package com.luscii.rickandmorty.episodes
 
+import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.luscii.rickandmorty.domain.model.Episode
 import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.model.RefreshResult
+import com.luscii.rickandmorty.domain.repository.EpisodeRepository
 import com.luscii.rickandmorty.domain.repository.FakeEpisodeRepository
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -35,8 +39,28 @@ class EpisodeListViewModelTest {
     @Test
     fun `loads the episodes when it starts`() = runTest {
         EpisodeListViewModel(repository).uiState.test {
-            assertEquals(EpisodeListUiState(), awaitItem())
-            assertEquals(EpisodeListUiState(items), awaitItem())
+            assertEquals(EpisodeListUiState(isLoading = true), awaitItem())
+            assertEquals(EpisodeListUiState(items), awaitLoaded())
+        }
+    }
+
+    @Test
+    fun `stops loading when there are no episodes`() = runTest {
+        repository.remoteEpisodes = emptyList()
+
+        EpisodeListViewModel(repository).uiState.test {
+            assertEquals(EpisodeListUiState(), awaitLoaded())
+        }
+    }
+
+    @Test
+    fun `keeps loading until the stored episodes are read`() = runTest {
+        val slowStorage = object : EpisodeRepository by repository {
+            override fun observeEpisodes() = repository.observeEpisodes().onEach { delay(100) }
+        }
+
+        EpisodeListViewModel(slowStorage).uiState.test {
+            assertEquals(EpisodeListUiState(items), awaitLoaded())
         }
     }
 
@@ -45,13 +69,13 @@ class EpisodeListViewModelTest {
         val viewModel = EpisodeListViewModel(repository)
 
         viewModel.uiState.test {
-            skipItems(1)
-            assertEquals(EpisodeListUiState(items), awaitItem())
+            awaitLoaded()
 
             repository.refreshResult = RefreshError.Network
             viewModel.onAction(EpisodeListAction.Refresh)
 
-            assertEquals(EpisodeListUiState(items, RefreshError.Network), awaitItem())
+            assertEquals(EpisodeListUiState(items, isLoading = true), awaitItem())
+            assertEquals(EpisodeListUiState(items, error = RefreshError.Network), awaitItem())
         }
     }
 
@@ -61,14 +85,19 @@ class EpisodeListViewModelTest {
         val viewModel = EpisodeListViewModel(repository)
 
         viewModel.uiState.test {
-            skipItems(1)
-            assertEquals(EpisodeListUiState(error = RefreshError.Server), awaitItem())
+            assertEquals(EpisodeListUiState(error = RefreshError.Server), awaitLoaded())
 
             repository.refreshResult = RefreshResult.Success
             viewModel.onAction(EpisodeListAction.Refresh)
 
-            assertEquals(EpisodeListUiState(), awaitItem())
-            assertEquals(EpisodeListUiState(items), awaitItem())
+            assertEquals(EpisodeListUiState(isLoading = true), awaitItem())
+            assertEquals(EpisodeListUiState(items), awaitLoaded())
         }
+    }
+
+    private suspend fun ReceiveTurbine<EpisodeListUiState>.awaitLoaded(): EpisodeListUiState {
+        var state = awaitItem()
+        while (state.isLoading) state = awaitItem()
+        return state
     }
 }

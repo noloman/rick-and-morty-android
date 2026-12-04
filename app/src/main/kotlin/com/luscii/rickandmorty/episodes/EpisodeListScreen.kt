@@ -50,14 +50,18 @@ private fun EpisodeListScreen(uiState: EpisodeListUiState, onAction: (EpisodeLis
         when {
             uiState.episodes.isNotEmpty() -> EpisodeList(uiState, onAction, innerPadding)
 
-            uiState.error != null -> Box(
+            uiState.isLoading -> Loading(Modifier.padding(innerPadding))
+
+            else -> Box(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                RefreshErrorMessage(uiState.error, onRetry = { onAction(EpisodeListAction.Refresh) })
+                if (uiState.error != null) {
+                    RefreshErrorMessage(uiState.error, onRetry = { onAction(EpisodeListAction.Refresh) })
+                } else {
+                    Text(stringResource(R.string.episodes_empty))
+                }
             }
-
-            else -> Loading(Modifier.padding(innerPadding))
         }
     }
 }
@@ -144,5 +148,13 @@ private fun EpisodeListPreview() {
 private fun EpisodeListErrorPreview() {
     RickAndMortyTheme {
         EpisodeListScreen(EpisodeListUiState(error = RefreshError.Network), onAction = {})
+    }
+}
+
+@Preview
+@Composable
+private fun EpisodeListEmptyPreview() {
+    RickAndMortyTheme {
+        EpisodeListScreen(EpisodeListUiState(), onAction = {})
     }
 }
