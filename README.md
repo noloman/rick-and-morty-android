@@ -1,3 +1,65 @@
-# Rick and Morty Episodes
+# Rick and Morty episodes
 
-Android app that lists Rick and Morty episodes and their characters, built for the Luscii assignment.
+This is my take on the Luscii Android assignment: an app for browsing the episodes and characters from the [Rick and Morty API](https://rickandmortyapi.com/). The episode list works; opening an episode and exporting a character's details to a file come next. It's written in Kotlin with Jetpack Compose.
+
+The first pull requests set up the models, network and storage. From the episode list on, it's one pull request per feature, and I update this README as I go.
+
+## Where it's at
+
+- [x] Episode list with name, air date (dd/mm/yyyy) and episode code, plus a line at the end of the list
+- [x] Episodes are stored on the device, so the list still works offline
+- [x] If a refresh fails you get an error and a Retry button, and the stored episodes stay on screen
+- [ ] Episode detail with its characters (next)
+- [ ] Character detail and CSV export
+- [ ] Background refresh with WorkManager
+- [ ] Pull to refresh and a "last refreshed" time
+
+## Running it
+
+You need Android Studio (JDK 21, the version CI uses) and a device or emulator on Android 8.0 (API 26) or newer.
+
+```bash
+./gradlew installDebug                 # build and install on a connected device
+./gradlew assembleDebug test lint      # build, unit tests and lint, same as CI
+./gradlew connectedDebugAndroidTest    # database tests, need a device or emulator
+```
+
+## How it's put together
+
+There are three modules:
+
+- `:domain` is plain Kotlin: the models, the repository interfaces and the refresh result. No Android in here, so it doesn't need a device to test.
+- `:data` talks to the API (Retrofit + kotlinx.serialization) and stores things (Room, plus DataStore for the last refresh time). Almost everything in it is `internal`; the app only sees its Koin module.
+- `:app` has the screens, ViewModels and navigation, with one package per feature.
+
+`:app` and `:data` both depend on `:domain`, never the other way round, and the compiler enforces that.
+
+The database is the single source of truth. Screens observe Room, and a refresh downloads all episodes and swaps them in one transaction. That way a failed refresh never wipes what you already have; you just see the stored list with an error above it.
+
+A refresh returns `Success` or a `RefreshError` (`Network`, `Server` or `Unknown`) instead of throwing when something I expect goes wrong, so the screen can show the right message and the compiler makes sure every case is handled. The repository only catches exceptions it knows how to map. Anything else is a bug, and I'd rather see it crash than hide it.
+
+Navigation uses Navigation 3. Dependency injection is Koin.
+
+## Tests
+
+Unit tests run on the JVM and cover the episode list ViewModel, the repository, the API parsing, the error mapping and the date formatting. I use hand-written fakes instead of a mocking library, and Turbine for flows. The API test uses OkHttp's MockWebServer, which is a real local server.
+
+The Room tests run on a device or emulator against an in-memory database. I run those locally and keep them out of CI, so CI stays fast and doesn't burn emulator minutes. CI (GitHub Actions) builds, runs the unit tests and lint on every pull request and every push to `main`.
+
+## Decisions
+
+The choices you're most likely to ask about, and why I made them:
+
+- No Paging. There are 51 episodes, so a `Flow<List<Episode>>` from Room is all the list needs. If it ever had thousands, I'd move to Paging 3 with a `RemoteMediator`.
+- Offline first with Room, so the list still works without a connection.
+- A typed refresh result rather than exceptions or `Result<Unit>`, so the UI doesn't need to know about Retrofit or Room.
+- Three modules instead of one per feature. It enforces the layers without a lot of Gradle setup for three screens.
+- Koin over Hilt: no code generation, and less setup for an app this size.
+- Fakes over mocks, so tests check what happened rather than which methods were called.
+
+## If I had more time
+
+I'll fill this in as I go. For now:
+
+- Split into feature modules with convention plugins once there are more screens.
+- Add a test that starts the app with the real Koin graph.
