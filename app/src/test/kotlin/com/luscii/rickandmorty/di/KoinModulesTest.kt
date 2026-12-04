@@ -7,7 +7,7 @@ import org.koin.test.verify.verify
 class KoinModulesTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
-    fun `every dependency in the graph can be resolved`() {
+    fun `constructor dependencies are declared`() {
         appModule.verify()
     }
 }
