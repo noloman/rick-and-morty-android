@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),
                     ),
-                    entryProvider = entryProvider { episodesEntries() },
+                    entryProvider = entryProvider { episodesEntries(backStack) },
                 )
             }
         }

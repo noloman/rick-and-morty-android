@@ -1,5 +1,6 @@
 package com.luscii.rickandmorty.episodes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,19 +39,23 @@ import com.luscii.rickandmorty.ui.theme.RickAndMortyTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun EpisodeListScreen(viewModel: EpisodeListViewModel = koinViewModel()) {
+fun EpisodeListScreen(onEpisodeClick: (Int) -> Unit, viewModel: EpisodeListViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    EpisodeListScreen(uiState = uiState, onAction = viewModel::onAction)
+    EpisodeListScreen(uiState = uiState, onAction = viewModel::onAction, onEpisodeClick = onEpisodeClick)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EpisodeListScreen(uiState: EpisodeListUiState, onAction: (EpisodeListAction) -> Unit) {
+private fun EpisodeListScreen(
+    uiState: EpisodeListUiState,
+    onAction: (EpisodeListAction) -> Unit,
+    onEpisodeClick: (Int) -> Unit,
+) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.episodes_title)) }) },
     ) { innerPadding ->
         when {
-            uiState.episodes.isNotEmpty() -> EpisodeList(uiState, onAction, innerPadding)
+            uiState.episodes.isNotEmpty() -> EpisodeList(uiState, onAction, onEpisodeClick, innerPadding)
 
             uiState.isLoading -> Loading(Modifier.padding(innerPadding))
 
@@ -72,6 +77,7 @@ private fun EpisodeListScreen(uiState: EpisodeListUiState, onAction: (EpisodeLis
 private fun EpisodeList(
     uiState: EpisodeListUiState,
     onAction: (EpisodeListAction) -> Unit,
+    onEpisodeClick: (Int) -> Unit,
     contentPadding: PaddingValues,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
@@ -81,7 +87,7 @@ private fun EpisodeList(
             }
         }
         items(uiState.episodes, key = { it.id }) { episode ->
-            EpisodeRow(episode)
+            EpisodeRow(episode, onClick = { onEpisodeClick(episode.id) })
             HorizontalDivider()
         }
         item {
@@ -97,8 +103,9 @@ private fun EpisodeList(
 }
 
 @Composable
-private fun EpisodeRow(episode: EpisodeItem) {
+private fun EpisodeRow(episode: EpisodeItem, onClick: () -> Unit) {
     ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
         supportingContent = {
             Text(episode.airDate ?: stringResource(R.string.episode_air_date_unknown))
         },
@@ -145,7 +152,7 @@ private fun EpisodeListPreview() {
         EpisodeItem(2, "Lawnmower Dog", "09/12/2013", "S01E02"),
     )
     RickAndMortyTheme {
-        EpisodeListScreen(EpisodeListUiState(episodes), onAction = {})
+        EpisodeListScreen(EpisodeListUiState(episodes), onAction = {}, onEpisodeClick = {})
     }
 }
 
@@ -153,7 +160,7 @@ private fun EpisodeListPreview() {
 @Composable
 private fun EpisodeListErrorPreview() {
     RickAndMortyTheme {
-        EpisodeListScreen(EpisodeListUiState(error = RefreshError.Network), onAction = {})
+        EpisodeListScreen(EpisodeListUiState(error = RefreshError.Network), onAction = {}, onEpisodeClick = {})
     }
 }
 
@@ -161,6 +168,6 @@ private fun EpisodeListErrorPreview() {
 @Composable
 private fun EpisodeListEmptyPreview() {
     RickAndMortyTheme {
-        EpisodeListScreen(EpisodeListUiState(), onAction = {})
+        EpisodeListScreen(EpisodeListUiState(), onAction = {}, onEpisodeClick = {})
     }
 }
