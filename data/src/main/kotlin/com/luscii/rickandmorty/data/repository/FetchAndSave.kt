@@ -4,8 +4,12 @@ import android.database.SQLException
 import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.model.RefreshResult
 import java.io.IOException
+import java.util.logging.Level
+import java.util.logging.Logger
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
+
+private val logger = Logger.getLogger("FetchAndSave")
 
 /** Turns the expected network and storage exceptions into a [RefreshError]. */
 internal suspend fun <T> fetchAndSave(fetch: suspend () -> T, save: suspend (T) -> Unit): RefreshResult {
@@ -16,15 +20,20 @@ internal suspend fun <T> fetchAndSave(fetch: suspend () -> T, save: suspend (T) 
     } catch (_: HttpException) {
         return RefreshError.Server
     } catch (e: SerializationException) {
-        return RefreshError.Unknown(e)
+        return unknownError(e)
     }
 
     return try {
         save(fetched)
         RefreshResult.Success
     } catch (e: IOException) {
-        RefreshError.Unknown(e)
+        unknownError(e)
     } catch (e: SQLException) {
-        RefreshError.Unknown(e)
+        unknownError(e)
     }
+}
+
+private fun unknownError(cause: Exception): RefreshError {
+    logger.log(Level.WARNING, "Refresh failed", cause)
+    return RefreshError.Unknown(cause)
 }
