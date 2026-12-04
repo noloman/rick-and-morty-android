@@ -1,5 +1,6 @@
 package com.luscii.rickandmorty.episodes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,14 +33,22 @@ import com.luscii.rickandmorty.R
 import com.luscii.rickandmorty.ui.theme.RickAndMortyTheme
 
 @Composable
-fun EpisodeDetailScreen(onBack: () -> Unit, viewModel: EpisodeDetailViewModel) {
+fun EpisodeDetailScreen(
+    onCharacterClick: (Int) -> Unit,
+    onBack: () -> Unit,
+    viewModel: EpisodeDetailViewModel,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    EpisodeDetailScreen(uiState = uiState, onBack = onBack)
+    EpisodeDetailScreen(uiState = uiState, onCharacterClick = onCharacterClick, onBack = onBack)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EpisodeDetailScreen(uiState: EpisodeDetailUiState, onBack: () -> Unit) {
+private fun EpisodeDetailScreen(
+    uiState: EpisodeDetailUiState,
+    onCharacterClick: (Int) -> Unit,
+    onBack: () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -53,7 +62,7 @@ private fun EpisodeDetailScreen(uiState: EpisodeDetailUiState, onBack: () -> Uni
         },
     ) { innerPadding ->
         if (uiState.episode != null) {
-            EpisodeDetail(uiState.episode, uiState.characterIds, innerPadding)
+            EpisodeDetail(uiState.episode, uiState.characterIds, onCharacterClick, innerPadding)
         } else if (!uiState.isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -66,7 +75,12 @@ private fun EpisodeDetailScreen(uiState: EpisodeDetailUiState, onBack: () -> Uni
 }
 
 @Composable
-private fun EpisodeDetail(episode: EpisodeItem, characterIds: List<Int>, contentPadding: PaddingValues) {
+private fun EpisodeDetail(
+    episode: EpisodeItem,
+    characterIds: List<Int>,
+    onCharacterClick: (Int) -> Unit,
+    contentPadding: PaddingValues,
+) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item {
             Column(
@@ -87,7 +101,9 @@ private fun EpisodeDetail(episode: EpisodeItem, characterIds: List<Int>, content
             }
         }
         items(characterIds) { id ->
-            ListItem { Text(stringResource(R.string.episode_character, id)) }
+            ListItem(modifier = Modifier.clickable { onCharacterClick(id) }) {
+                Text(stringResource(R.string.episode_character, id))
+            }
             HorizontalDivider()
         }
     }
@@ -98,7 +114,7 @@ private fun EpisodeDetail(episode: EpisodeItem, characterIds: List<Int>, content
 private fun EpisodeDetailPreview() {
     val episode = EpisodeItem(1, "Pilot", "02/12/2013", "S01E01")
     RickAndMortyTheme {
-        EpisodeDetailScreen(EpisodeDetailUiState(episode, listOf(1, 2, 35)), onBack = {})
+        EpisodeDetailScreen(EpisodeDetailUiState(episode, listOf(1, 2, 35)), onCharacterClick = {}, onBack = {})
     }
 }
 
@@ -106,6 +122,6 @@ private fun EpisodeDetailPreview() {
 @Composable
 private fun EpisodeDetailNotFoundPreview() {
     RickAndMortyTheme {
-        EpisodeDetailScreen(EpisodeDetailUiState(), onBack = {})
+        EpisodeDetailScreen(EpisodeDetailUiState(), onCharacterClick = {}, onBack = {})
     }
 }

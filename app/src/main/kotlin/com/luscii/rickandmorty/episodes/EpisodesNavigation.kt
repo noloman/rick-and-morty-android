@@ -2,6 +2,7 @@ package com.luscii.rickandmorty.episodes
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.luscii.rickandmorty.characters.CharacterDetailKey
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -23,6 +24,9 @@ fun EntryProviderScope<NavKey>.episodesEntries(backStack: MutableList<NavKey>) {
     }
     entry<EpisodeDetailKey> { key ->
         EpisodeDetailScreen(
+            onCharacterClick = { characterId ->
+                if (backStack.last() == key) backStack.add(CharacterDetailKey(characterId))
+            },
             onBack = { backStack.remove(key) },
             viewModel = koinViewModel { parametersOf(key.episodeId) },
         )

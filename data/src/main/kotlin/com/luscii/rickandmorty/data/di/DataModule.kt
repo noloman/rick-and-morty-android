@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.luscii.rickandmorty.data.database.RickAndMortyDatabase
+import com.luscii.rickandmorty.data.repository.CharacterRepositoryImpl
 import com.luscii.rickandmorty.data.repository.EpisodeRepositoryImpl
+import com.luscii.rickandmorty.domain.repository.CharacterRepository
 import com.luscii.rickandmorty.domain.repository.EpisodeRepository
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -30,4 +32,5 @@ val dataModule = module {
         )
     }
     single<EpisodeRepository> { EpisodeRepositoryImpl(get(), get(), get()) }
+    single<CharacterRepository> { CharacterRepositoryImpl(get()) }
 }
