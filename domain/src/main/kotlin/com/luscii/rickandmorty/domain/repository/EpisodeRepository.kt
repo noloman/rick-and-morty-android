@@ -1,6 +1,7 @@
 package com.luscii.rickandmorty.domain.repository
 
 import com.luscii.rickandmorty.domain.model.Episode
+import com.luscii.rickandmorty.domain.model.RefreshResult
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
@@ -13,6 +14,5 @@ interface EpisodeRepository {
     /** Emits null until the first successful refresh. */
     fun observeLastRefreshed(): Flow<Instant?>
 
-    /** Returns a failure when the refresh fails. Cancellation is rethrown, never wrapped in the result. */
-    suspend fun refresh(): Result<Unit>
+    suspend fun refresh(): RefreshResult
 }

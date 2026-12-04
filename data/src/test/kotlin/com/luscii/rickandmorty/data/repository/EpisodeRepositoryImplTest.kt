@@ -4,11 +4,12 @@ import com.luscii.rickandmorty.data.network.EpisodeDto
 import com.luscii.rickandmorty.data.network.EpisodePageDto
 import com.luscii.rickandmorty.data.network.PageInfoDto
 import com.luscii.rickandmorty.domain.model.Episode
+import com.luscii.rickandmorty.domain.model.RefreshError
+import com.luscii.rickandmorty.domain.model.RefreshResult
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -18,13 +19,14 @@ import org.junit.Test
 
 class EpisodeRepositoryImplTest {
     private val api = FakeRickAndMortyApi()
-    private val repository = EpisodeRepositoryImpl(api, FakeEpisodeDao(), FakePreferences())
+    private val preferences = FakePreferences()
+    private val repository = EpisodeRepositoryImpl(api, FakeEpisodeDao(), preferences)
 
     @Test
     fun `refresh stores the episodes of every page`() = runTest {
         api.episodes = { page -> EpisodePageDto(PageInfoDto(pages = 3), listOf(episode(id = page))) }
 
-        assertTrue(repository.refresh().isSuccess)
+        assertEquals(RefreshResult.Success, repository.refresh())
 
         assertEquals(listOf(1, 2, 3), repository.observeEpisodes().first().map { it.id })
         assertEquals(
@@ -55,18 +57,18 @@ class EpisodeRepositoryImplTest {
             EpisodePageDto(PageInfoDto(pages = 2), listOf(episode(id = 9)))
         }
 
-        assertTrue(repository.refresh().exceptionOrNull() is IOException)
+        assertEquals(RefreshError.Network, repository.refresh())
         assertEquals(listOf(1), repository.observeEpisodes().first().map { it.id })
         assertEquals(lastRefreshed, repository.observeLastRefreshed().first())
     }
 
     @Test
-    fun `cancellation is rethrown`() = runTest {
-        api.episodes = { throw CancellationException() }
+    fun `storage failure is not a network error`() = runTest {
+        val diskFull = IOException()
+        api.episodes = { EpisodePageDto(PageInfoDto(pages = 1), listOf(episode(id = 1))) }
+        preferences.updateError = diskFull
 
-        val error = runCatching { repository.refresh() }.exceptionOrNull()
-
-        assertTrue(error is CancellationException)
+        assertEquals(RefreshError.Unknown(diskFull), repository.refresh())
     }
 
     private fun episode(id: Int) = EpisodeDto(

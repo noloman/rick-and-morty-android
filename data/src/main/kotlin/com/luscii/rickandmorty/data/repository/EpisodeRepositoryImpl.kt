@@ -9,6 +9,7 @@ import com.luscii.rickandmorty.data.database.toDomain
 import com.luscii.rickandmorty.data.network.RickAndMortyApi
 import com.luscii.rickandmorty.data.network.toEntity
 import com.luscii.rickandmorty.domain.model.Episode
+import com.luscii.rickandmorty.domain.model.RefreshResult
 import com.luscii.rickandmorty.domain.repository.EpisodeRepository
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -30,12 +31,15 @@ internal class EpisodeRepositoryImpl(
     override fun observeLastRefreshed(): Flow<Instant?> =
         preferences.data.map { it[LAST_REFRESHED]?.let(Instant::ofEpochMilli) }
 
-    override suspend fun refresh(): Result<Unit> = resultOf {
-        val firstPage = api.getEpisodes(page = 1)
-        val otherPages = (2..firstPage.info.pages).map { api.getEpisodes(page = it) }
-        val episodes = (listOf(firstPage) + otherPages).flatMap { it.results }
-
-        episodeDao.replaceAll(episodes.map { it.toEntity() })
-        preferences.edit { it[LAST_REFRESHED] = Instant.now().toEpochMilli() }
-    }
+    override suspend fun refresh(): RefreshResult = fetchAndSave(
+        fetch = {
+            val firstPage = api.getEpisodes(page = 1)
+            val otherPages = (2..firstPage.info.pages).map { api.getEpisodes(page = it) }
+            (listOf(firstPage) + otherPages).flatMap { it.results }
+        },
+        save = { episodes ->
+            episodeDao.replaceAll(episodes.map { it.toEntity() })
+            preferences.edit { it[LAST_REFRESHED] = Instant.now().toEpochMilli() }
+        },
+    )
 }
