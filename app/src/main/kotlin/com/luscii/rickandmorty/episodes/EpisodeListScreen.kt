@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luscii.rickandmorty.R
 import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.ui.Loading
+import com.luscii.rickandmorty.ui.RefreshErrorBar
 import com.luscii.rickandmorty.ui.RefreshErrorMessage
 import com.luscii.rickandmorty.ui.theme.RickAndMortyTheme
 import org.koin.compose.viewmodel.koinViewModel
@@ -47,9 +48,14 @@ private fun EpisodeListScreen(
 ) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.episodes_title)) }) },
+        bottomBar = {
+            if (uiState.error != null && uiState.episodes.isNotEmpty()) {
+                RefreshErrorBar(uiState.error, onRetry = { onAction(EpisodeListAction.Refresh) })
+            }
+        },
     ) { innerPadding ->
         when {
-            uiState.episodes.isNotEmpty() -> EpisodeList(uiState, onAction, onEpisodeClick, innerPadding)
+            uiState.episodes.isNotEmpty() -> EpisodeList(uiState.episodes, onEpisodeClick, innerPadding)
 
             uiState.isLoading -> Loading(stringResource(R.string.episodes_loading), Modifier.padding(innerPadding))
 
@@ -69,23 +75,17 @@ private fun EpisodeListScreen(
 
 @Composable
 private fun EpisodeList(
-    uiState: EpisodeListUiState,
-    onAction: (EpisodeListAction) -> Unit,
+    episodes: List<EpisodeItem>,
     onEpisodeClick: (Int) -> Unit,
     contentPadding: PaddingValues,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        if (uiState.error != null) {
-            item {
-                RefreshErrorMessage(uiState.error, onRetry = { onAction(EpisodeListAction.Refresh) })
-            }
-        }
-        items(uiState.episodes, key = { it.id }) { episode ->
+        items(episodes, key = { it.id }) { episode ->
             EpisodeRow(episode, onClick = { onEpisodeClick(episode.id) })
             HorizontalDivider()
         }
         item {
-            val count = uiState.episodes.size
+            val count = episodes.size
             Text(
                 text = pluralStringResource(R.plurals.episodes_end_of_list, count, count),
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -126,6 +126,21 @@ private fun EpisodeListPreview() {
 private fun EpisodeListErrorPreview() {
     RickAndMortyTheme {
         EpisodeListScreen(EpisodeListUiState(error = RefreshError.Network), onAction = {}, onEpisodeClick = {})
+    }
+}
+
+@Preview
+@Preview(widthDp = 800, heightDp = 360)
+@Preview(fontScale = 2f)
+@Composable
+private fun EpisodeListStoredErrorPreview() {
+    val episodes = listOf(EpisodeItem(1, "Pilot", "02/12/2013", "S01E01"))
+    RickAndMortyTheme {
+        EpisodeListScreen(
+            EpisodeListUiState(episodes, error = RefreshError.Network),
+            onAction = {},
+            onEpisodeClick = {},
+        )
     }
 }
 
