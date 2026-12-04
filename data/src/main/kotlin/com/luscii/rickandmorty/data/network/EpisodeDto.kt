@@ -1,6 +1,6 @@
 package com.luscii.rickandmorty.data.network
 
-import com.luscii.rickandmorty.domain.model.Episode
+import com.luscii.rickandmorty.data.database.EpisodeEntity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -19,7 +19,7 @@ internal data class EpisodeDto(
     @SerialName("characters") val characterUrls: List<String>,
 )
 
-internal fun EpisodeDto.toDomain() = Episode(
+internal fun EpisodeDto.toEntity() = EpisodeEntity(
     id = id,
     name = name,
     airDate = parseAirDate(airDate),
