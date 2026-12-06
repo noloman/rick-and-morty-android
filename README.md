@@ -11,7 +11,7 @@ The first pull requests set up the models, network and storage. From the episode
 - [x] If a refresh fails you get an error with a Retry button in a bar at the bottom, and the stored episodes stay on screen
 - [x] Episode detail with its characters
 - [x] Character detail: picture, name, status, species, origin and number of episodes
-- [x] Characters you've opened are stored too, so they still show offline
+- [x] Characters you've opened are stored too, so their details still show offline (the picture only if the image cache still has it)
 - [ ] Export a character's details to a CSV file (next)
 - [ ] Background refresh with WorkManager
 - [ ] Pull to refresh and a "last refreshed" time
