@@ -1,6 +1,6 @@
 # Rick and Morty episodes
 
-This is my take on the Luscii Android assignment: an app for browsing the episodes and characters from the [Rick and Morty API](https://rickandmortyapi.com/). The episode list works; opening an episode and exporting a character's details to a file come next. It's written in Kotlin with Jetpack Compose.
+This is my take on the Luscii Android assignment: an app for browsing the episodes and characters from the [Rick and Morty API](https://rickandmortyapi.com/). You can browse the episode list, open an episode to see its characters, and open a character's details. Exporting a character's details to a file comes next. It's written in Kotlin with Jetpack Compose.
 
 The first pull requests set up the models, network and storage. From the episode list on, it's one pull request per feature, and I update this README as I go.
 
@@ -8,9 +8,11 @@ The first pull requests set up the models, network and storage. From the episode
 
 - [x] Episode list with name, air date (dd/mm/yyyy) and episode code, plus a line at the end of the list
 - [x] Episodes are stored on the device, so the list still works offline
-- [x] If a refresh fails you get an error and a Retry button, and the stored episodes stay on screen
-- [ ] Episode detail with its characters (next)
-- [ ] Character detail and CSV export
+- [x] If a refresh fails you get an error with a Retry button in a bar at the bottom, and the stored episodes stay on screen
+- [x] Episode detail with its characters
+- [x] Character detail: picture, name, status, species, origin and number of episodes
+- [x] Characters you've opened are stored too, so they still show offline
+- [ ] Export a character's details to a CSV file (next)
 - [ ] Background refresh with WorkManager
 - [ ] Pull to refresh and a "last refreshed" time
 
@@ -34,7 +36,7 @@ There are three modules:
 
 `:app` and `:data` both depend on `:domain`, never the other way round, and the compiler enforces that.
 
-The database is the single source of truth. Screens observe Room, and a refresh downloads all episodes and swaps them in one transaction. That way a failed refresh never wipes what you already have; you just see the stored list with an error above it.
+The database is the single source of truth. Screens observe Room, and a refresh downloads all episodes and swaps them in one transaction. That way a failed refresh never wipes what you already have; you just see the stored list with an error bar at the bottom.
 
 A refresh returns `Success` or a `RefreshError` (`Network`, `Server` or `Unknown`) instead of throwing when something I expect goes wrong, so the screen can show the right message and the compiler makes sure every case is handled. The repository only catches exceptions it knows how to map. Anything else is a bug, and I'd rather see it crash than hide it.
 
@@ -42,7 +44,7 @@ Navigation uses Navigation 3. Dependency injection is Koin.
 
 ## Tests
 
-Unit tests run on the JVM and cover the episode list ViewModel, the repository, the API parsing, the error mapping and the date formatting. I use hand-written fakes instead of a mocking library, and Turbine for flows. The API test uses OkHttp's MockWebServer, which is a real local server.
+Unit tests run on the JVM and cover the ViewModels for the episode list, episode detail and character detail, both repositories, the API parsing, the mapping into Room, the error mapping and the date formatting. I use hand-written fakes instead of a mocking library, and Turbine for flows. The API test uses OkHttp's MockWebServer, which is a real local server.
 
 The Room tests run on a device or emulator against an in-memory database. I run those locally and keep them out of CI, so CI stays fast and doesn't burn emulator minutes. CI (GitHub Actions) builds, runs the unit tests and lint on every pull request and every push to `main`.
 
@@ -63,3 +65,4 @@ I'll fill this in as I go. For now:
 
 - Split into feature modules with convention plugins once there are more screens.
 - Add a test that starts the app with the real Koin graph.
+- Screenshot tests with Paparazzi for each screen state (loading, empty, error, large fonts, dark mode). It runs on the JVM, so it would fit in CI.
