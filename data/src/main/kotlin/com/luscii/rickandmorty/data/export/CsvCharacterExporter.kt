@@ -59,11 +59,12 @@ internal class CsvCharacterExporter(
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("No stream for $uri")
             stream.use { it.write(bytes) }
+            val published = resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            if (published == 0) throw IOException("Downloads didn't make $uri visible")
         } catch (e: IOException) {
-            resolver.delete(uri, null, null) // Don't leave an empty file behind.
+            resolver.delete(uri, null, null) // Don't leave a hidden, half-made file behind.
             throw e
         }
-        resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
         return uri
     }
 
