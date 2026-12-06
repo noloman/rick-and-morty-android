@@ -149,3 +149,11 @@ private fun EpisodeListEmptyPreview() {
         EpisodeListScreen(EpisodeListUiState(), onAction = {}, onEpisodeClick = {})
     }
 }
+
+@Preview
+@Composable
+private fun EpisodeListLoadingPreview() {
+    RickAndMortyTheme {
+        EpisodeListScreen(EpisodeListUiState(isLoading = true), onAction = {}, onEpisodeClick = {})
+    }
+}

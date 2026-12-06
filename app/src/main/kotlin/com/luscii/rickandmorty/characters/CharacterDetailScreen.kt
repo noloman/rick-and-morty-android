@@ -149,3 +149,20 @@ private fun CharacterDetailNotFoundPreview() {
         CharacterDetailScreen(CharacterDetailUiState(error = RefreshError.NotFound), onAction = {}, onBack = {})
     }
 }
+
+@Preview
+@Composable
+private fun CharacterDetailLoadingPreview() {
+    RickAndMortyTheme {
+        CharacterDetailScreen(CharacterDetailUiState(), onAction = {}, onBack = {})
+    }
+}
+
+@Preview
+@Composable
+private fun CharacterDetailStoredErrorPreview() {
+    val rick = Character(1, "Rick Sanchez", CharacterStatus.ALIVE, "Human", "Earth (C-137)", "", 51)
+    RickAndMortyTheme {
+        CharacterDetailScreen(CharacterDetailUiState(rick, RefreshError.Network), onAction = {}, onBack = {})
+    }
+}
