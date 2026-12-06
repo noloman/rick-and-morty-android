@@ -13,6 +13,7 @@
 
     <string name="episode_not_found">Episode not found</string>
     <string name="episode_characters">Characters</string>
+    <string name="episode_no_characters">No characters listed for this episode.</string>
     <string name="episode_character">Character %d</string>
 
     <string name="character_title">Character</string>

@@ -105,6 +105,14 @@ private fun EpisodeDetail(
                 )
             }
         }
+        if (characterIds.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.episode_no_characters),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
         items(characterIds) { id ->
             ListItem(modifier = Modifier.clickable { onCharacterClick(id) }) {
                 Text(stringResource(R.string.episode_character, id))
@@ -123,6 +131,15 @@ private fun EpisodeDetailPreview() {
             EpisodeDetailUiState(episode, listOf(1, 2, 35)),
             onCharacterClick = {},
             onBack = {})
+    }
+}
+
+@Preview
+@Composable
+private fun EpisodeDetailNoCharactersPreview() {
+    val episode = EpisodeItem(1, "Pilot", "02/12/2013", "S01E01")
+    RickAndMortyTheme {
+        EpisodeDetailScreen(EpisodeDetailUiState(episode), onCharacterClick = {}, onBack = {})
     }
 }
 

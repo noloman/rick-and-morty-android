@@ -26,7 +26,8 @@ import org.koin.test.get
 class EpisodeDetailViewModelTest : KoinTest {
     private val pilot = Episode(1, "Pilot", LocalDate.of(2013, 12, 2), "S01E01", listOf(1, 2))
     private val lawnmowerDog = Episode(2, "Lawnmower Dog", LocalDate.of(2013, 12, 9), "S01E02", listOf(1, 38))
-    private val repository = FakeEpisodeRepository().apply { remoteEpisodes = listOf(pilot, lawnmowerDog) }
+    private val noCharacters = Episode(3, "Anatomy Park", LocalDate.of(2013, 12, 16), "S01E03", emptyList())
+    private val repository = FakeEpisodeRepository().apply { remoteEpisodes = listOf(pilot, lawnmowerDog, noCharacters) }
 
     @Before
     fun setUp() {
@@ -53,8 +54,18 @@ class EpisodeDetailViewModelTest : KoinTest {
     }
 
     @Test
-    fun `has no episode when it is not stored`() = runTest {
+    fun `shows an episode without characters`() = runTest {
+        repository.refresh()
+
         viewModel(episodeId = 3).uiState.test {
+            assertEquals(EpisodeDetailUiState(isLoading = true), awaitItem())
+            assertEquals(EpisodeDetailUiState(noCharacters.toItem(), emptyList()), awaitItem())
+        }
+    }
+
+    @Test
+    fun `has no episode when it is not stored`() = runTest {
+        viewModel(episodeId = 4).uiState.test {
             assertEquals(EpisodeDetailUiState(isLoading = true), awaitItem())
             assertEquals(EpisodeDetailUiState(), awaitItem())
         }
