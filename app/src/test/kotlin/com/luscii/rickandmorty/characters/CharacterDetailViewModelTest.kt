@@ -2,6 +2,7 @@ package com.luscii.rickandmorty.characters
 
 import app.cash.turbine.test
 import com.luscii.rickandmorty.domain.export.CharacterExporter
+import com.luscii.rickandmorty.domain.export.ExportResult
 import com.luscii.rickandmorty.domain.export.FakeCharacterExporter
 import com.luscii.rickandmorty.domain.model.Character
 import com.luscii.rickandmorty.domain.model.CharacterStatus
@@ -112,6 +113,53 @@ class CharacterDetailViewModelTest : KoinTest {
         advanceUntilIdle()
 
         assertEquals(2, repository.refreshCount)
+    }
+
+    @Test
+    fun `export saves the shown character until the screen has shown the result`() = runTest {
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = exporter.result), awaitItem())
+            assertEquals(listOf(rick), exporter.exported)
+
+            viewModel.onAction(CharacterDetailAction.ExportResultShown)
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+        }
+    }
+
+    @Test
+    fun `a failed export is reported`() = runTest {
+        exporter.result = ExportResult.Failed
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+        }
+    }
+
+    @Test
+    fun `export before the character has loaded does nothing`() = runTest {
+        repository.refreshResult = RefreshError.Network
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(error = RefreshError.Network), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(emptyList<Character>(), exporter.exported)
     }
 
     private fun viewModel(characterId: Int) = get<CharacterDetailViewModel> { parametersOf(characterId) }
