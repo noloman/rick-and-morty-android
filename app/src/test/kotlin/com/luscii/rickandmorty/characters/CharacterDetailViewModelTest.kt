@@ -1,6 +1,8 @@
 package com.luscii.rickandmorty.characters
 
 import app.cash.turbine.test
+import com.luscii.rickandmorty.domain.export.CharacterExporter
+import com.luscii.rickandmorty.domain.export.FakeCharacterExporter
 import com.luscii.rickandmorty.domain.model.Character
 import com.luscii.rickandmorty.domain.model.CharacterStatus
 import com.luscii.rickandmorty.domain.model.RefreshError
@@ -30,12 +32,19 @@ class CharacterDetailViewModelTest : KoinTest {
     private val rick = Character(1, "Rick Sanchez", CharacterStatus.ALIVE, "Human", "Earth (C-137)", "", 51)
     private val morty = Character(2, "Morty Smith", CharacterStatus.ALIVE, "Human", "unknown", "", 51)
     private val repository = FakeCharacterRepository().apply { remoteCharacters = listOf(rick, morty) }
+    private val exporter = FakeCharacterExporter()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
         startKoin {
-            modules(charactersModule, module { single<CharacterRepository> { repository } })
+            modules(
+                charactersModule,
+                module {
+                    single<CharacterRepository> { repository }
+                    single<CharacterExporter> { exporter }
+                },
+            )
         }
     }
 

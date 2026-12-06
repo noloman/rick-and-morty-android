@@ -1,6 +1,6 @@
 # Rick and Morty episodes
 
-This is my take on the Luscii Android assignment: an app for browsing the episodes and characters from the [Rick and Morty API](https://rickandmortyapi.com/). You can browse the episode list, open an episode to see its characters, and open a character's details. Exporting a character's details to a file comes next. It's written in Kotlin with Jetpack Compose.
+This is my take on the Luscii Android assignment: an app for browsing the episodes and characters from the [Rick and Morty API](https://rickandmortyapi.com/). You can browse the episode list, open an episode to see its characters, open a character's details, and export them to a CSV file. It's written in Kotlin with Jetpack Compose.
 
 The first pull requests set up the models, network and storage. From the episode list on, it's one pull request per feature, and I update this README as I go.
 
@@ -12,7 +12,7 @@ The first pull requests set up the models, network and storage. From the episode
 - [x] Episode detail with its characters
 - [x] Character detail: picture, name, status, species, origin and number of episodes
 - [x] Characters you've opened are stored too, so their details still show offline (the picture only if the image cache still has it)
-- [ ] Export a character's details to a CSV file (next)
+- [x] Export a character's details to a CSV file, then open or share it
 - [ ] Background refresh with WorkManager
 - [ ] Pull to refresh and a "last refreshed" time
 
@@ -39,6 +39,8 @@ There are three modules:
 The database is the single source of truth. Screens observe Room, and a refresh downloads all episodes and swaps them in one transaction. That way a failed refresh never wipes what you already have; you just see the stored list with an error bar at the bottom.
 
 A refresh returns `Success` or a `RefreshError` (`Network`, `Server`, `NotFound` or `Unknown`) instead of throwing when something I expect goes wrong, so the screen can show the right message and the compiler makes sure every case is handled. `NotFound` is a 404 for one character: retrying can't help, so that message has no Retry button. The episode list always exists, so a 404 there counts as `Server` and keeps Retry. The repository only catches exceptions it knows how to map. Anything else is a bug, and I'd rather see it crash than hide it.
+
+Export writes one CSV file per character (RFC 4180: a header row, quotes only where a field needs them). On Android 10 and newer it goes into Downloads through MediaStore, which needs no permission and shows up in the Files app. Android 8 and 9 would need a storage permission for that, so there the file stays in the app's own storage and Open and Share hand it over through a `FileProvider`. The writing happens on the IO dispatcher, and a storage failure comes back as `ExportResult.Failed`, the same typed-result idea as a refresh.
 
 Navigation uses Navigation 3. Dependency injection is Koin.
 
