@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.luscii.rickandmorty.R
 import com.luscii.rickandmorty.domain.model.RefreshError
@@ -54,8 +53,6 @@ fun RefreshErrorBar(error: RefreshError, onRetry: () -> Unit) {
             Text(
                 text = errorText(error),
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
             )
             TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
