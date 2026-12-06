@@ -15,10 +15,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 
 class EpisodeRepositoryImplTest {
     private val api = FakeRickAndMortyApi()
@@ -78,6 +81,13 @@ class EpisodeRepositoryImplTest {
         List(2) { launch { repository.refresh() } }.joinAll()
 
         assertEquals(listOf("start", "end", "start", "end"), events)
+    }
+
+    @Test
+    fun `a 404 on the list is a server error so Retry stays`() = runTest {
+        api.episodes = { throw HttpException(Response.error<Unit>(404, "".toResponseBody())) }
+
+        assertEquals(RefreshError.Server, repository.refresh())
     }
 
     @Test
