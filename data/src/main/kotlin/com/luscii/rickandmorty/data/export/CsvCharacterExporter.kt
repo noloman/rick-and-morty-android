@@ -26,13 +26,15 @@ import java.io.IOException
 internal class CsvCharacterExporter(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    // A parameter, so a test on a new phone can still run the Android 8 and 9 path.
+    private val useDownloads: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
 ) : CharacterExporter {
 
     override suspend fun export(character: Character): ExportResult = withContext(ioDispatcher) {
         val fileName = character.name.replace(unsafeFileNameChars, "_").ifBlank { "character-${character.id}" } + ".csv"
         val bytes = CharacterCsv.format(listOf(character)).toByteArray()
         try {
-            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val uri = if (useDownloads && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 saveToDownloads(fileName, bytes)
             } else {
                 saveToAppStorage(fileName, bytes)
