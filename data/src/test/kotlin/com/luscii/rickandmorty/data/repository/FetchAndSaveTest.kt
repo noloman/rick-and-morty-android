@@ -16,10 +16,12 @@ class FetchAndSaveTest {
     @Test
     fun `maps exceptions while fetching`() = runTest {
         val notFound = HttpException(Response.error<Unit>(404, "".toResponseBody()))
+        val serverError = HttpException(Response.error<Unit>(500, "".toResponseBody()))
         val invalidJson = SerializationException()
 
         assertEquals(RefreshError.Network, fetchFailingWith(IOException()))
-        assertEquals(RefreshError.Server, fetchFailingWith(notFound))
+        assertEquals(RefreshError.NotFound, fetchFailingWith(notFound))
+        assertEquals(RefreshError.Server, fetchFailingWith(serverError))
         assertEquals(RefreshError.Unknown(invalidJson), fetchFailingWith(invalidJson))
     }
 

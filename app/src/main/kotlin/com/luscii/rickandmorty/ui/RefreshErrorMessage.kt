@@ -35,7 +35,9 @@ fun RefreshErrorMessage(error: RefreshError, onRetry: () -> Unit) {
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        if (error.canRetry) {
+            Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        }
     }
 }
 
@@ -55,7 +57,9 @@ fun RefreshErrorBar(error: RefreshError, onRetry: () -> Unit) {
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            if (error.canRetry) {
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            }
         }
     }
 }
@@ -65,6 +69,10 @@ private fun errorText(error: RefreshError): String = stringResource(
     when (error) {
         RefreshError.Network -> R.string.refresh_error_network
         RefreshError.Server -> R.string.refresh_error_server
+        RefreshError.NotFound -> R.string.refresh_error_not_found
         is RefreshError.Unknown -> R.string.refresh_error_unknown
     },
 )
+
+private val RefreshError.canRetry: Boolean
+    get() = this != RefreshError.NotFound

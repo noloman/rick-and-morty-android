@@ -38,7 +38,7 @@ There are three modules:
 
 The database is the single source of truth. Screens observe Room, and a refresh downloads all episodes and swaps them in one transaction. That way a failed refresh never wipes what you already have; you just see the stored list with an error bar at the bottom.
 
-A refresh returns `Success` or a `RefreshError` (`Network`, `Server` or `Unknown`) instead of throwing when something I expect goes wrong, so the screen can show the right message and the compiler makes sure every case is handled. The repository only catches exceptions it knows how to map. Anything else is a bug, and I'd rather see it crash than hide it.
+A refresh returns `Success` or a `RefreshError` (`Network`, `Server`, `NotFound` or `Unknown`) instead of throwing when something I expect goes wrong, so the screen can show the right message and the compiler makes sure every case is handled. `NotFound` is a 404: retrying can't help, so that message has no Retry button. The repository only catches exceptions it knows how to map. Anything else is a bug, and I'd rather see it crash than hide it.
 
 Navigation uses Navigation 3. Dependency injection is Koin.
 

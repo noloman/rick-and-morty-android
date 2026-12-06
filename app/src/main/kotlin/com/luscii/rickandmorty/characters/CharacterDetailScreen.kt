@@ -141,3 +141,11 @@ private fun CharacterDetailErrorPreview() {
         CharacterDetailScreen(CharacterDetailUiState(error = RefreshError.Network), onAction = {}, onBack = {})
     }
 }
+
+@Preview
+@Composable
+private fun CharacterDetailNotFoundPreview() {
+    RickAndMortyTheme {
+        CharacterDetailScreen(CharacterDetailUiState(error = RefreshError.NotFound), onAction = {}, onBack = {})
+    }
+}
