@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
 class FakeCharacterExporter : CharacterExporter {
-    var result: ExportResult = ExportResult.Saved("content://exports/1")
+    var result: ExportResult = ExportResult.Saved("content://exports/1", "Rick Sanchez.csv")
 
     val exported = mutableListOf<Character>()
 

@@ -162,5 +162,20 @@ class CharacterDetailViewModelTest : KoinTest {
         assertEquals(emptyList<Character>(), exporter.exported)
     }
 
+    @Test
+    fun `a second export tap while one runs writes no extra file`() = runTest {
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = exporter.result), awaitItem())
+        }
+        assertEquals(listOf(rick), exporter.exported)
+    }
+
     private fun viewModel(characterId: Int) = get<CharacterDetailViewModel> { parametersOf(characterId) }
 }

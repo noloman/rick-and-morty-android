@@ -1,5 +1,6 @@
 package com.luscii.rickandmorty.characters
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -21,8 +22,8 @@ import com.luscii.rickandmorty.R
 import com.luscii.rickandmorty.domain.export.CharacterCsv
 
 /** Shows "<name> saved as CSV" with Open and Share, and waits until it is gone. */
-internal suspend fun SnackbarHostState.showExported(message: String, uri: Uri) {
-    showSnackbar(ExportedSnackbar(message, uri))
+internal suspend fun SnackbarHostState.showExported(message: String, uri: Uri, fileName: String) {
+    showSnackbar(ExportedSnackbar(message, uri, fileName))
 }
 
 /** A snackbar has room for one action, so the export one draws its own Open and Share buttons. */
@@ -39,7 +40,7 @@ internal fun ExportSnackbarHost(hostState: SnackbarHostState) {
                         TextButton(onClick = { data.dismiss(); context.openExport(visuals.uri) }) {
                             Text(stringResource(R.string.export_open))
                         }
-                        TextButton(onClick = { data.dismiss(); context.shareExport(visuals.uri) }) {
+                        TextButton(onClick = { data.dismiss(); context.shareExport(visuals.uri, visuals.fileName) }) {
                             Text(stringResource(R.string.export_share))
                         }
                     }
@@ -51,7 +52,7 @@ internal fun ExportSnackbarHost(hostState: SnackbarHostState) {
     }
 }
 
-private class ExportedSnackbar(override val message: String, val uri: Uri) : SnackbarVisuals {
+private class ExportedSnackbar(override val message: String, val uri: Uri, val fileName: String) : SnackbarVisuals {
     override val actionLabel: String? = null
     override val withDismissAction = false
     override val duration = SnackbarDuration.Long
@@ -65,10 +66,13 @@ private fun Context.openExport(uri: Uri) {
     startActivity(Intent.createChooser(view, null))
 }
 
-private fun Context.shareExport(uri: Uri) {
+// The name goes along because some apps show a MediaStore file by its number ("1000000023") otherwise.
+private fun Context.shareExport(uri: Uri, fileName: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType(CharacterCsv.MIME_TYPE)
         .putExtra(Intent.EXTRA_STREAM, uri)
+        .putExtra(Intent.EXTRA_TITLE, fileName)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newUri(contentResolver, fileName, uri)
     startActivity(Intent.createChooser(send, null))
 }

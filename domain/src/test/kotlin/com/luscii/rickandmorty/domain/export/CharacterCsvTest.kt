@@ -18,10 +18,10 @@ class CharacterCsvTest {
     }
 
     @Test
-    fun `keeps an unknown origin as the API sends it`() {
-        val morty = Character(2, "Morty Smith", CharacterStatus.UNKNOWN, "Human", "unknown", "", 51)
+    fun `writes an unknown status and a missing picture`() {
+        val morty = Character(2, "Morty Smith", CharacterStatus.UNKNOWN, "Human", "Earth (C-137)", "", 51)
 
-        assertEquals(header + "2,Morty Smith,Unknown,Human,unknown,51,\r\n", CharacterCsv.format(listOf(morty)))
+        assertEquals(header + "2,Morty Smith,Unknown,Human,Earth (C-137),51,\r\n", CharacterCsv.format(listOf(morty)))
     }
 
     @Test

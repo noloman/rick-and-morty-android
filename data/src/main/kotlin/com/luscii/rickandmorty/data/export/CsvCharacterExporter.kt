@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import com.luscii.rickandmorty.domain.export.CharacterCsv
@@ -36,7 +37,8 @@ internal class CsvCharacterExporter(
             } else {
                 saveToAppStorage(fileName, bytes)
             }
-            ExportResult.Saved(uri.toString())
+            // Downloads renames a second copy to "Rick Sanchez (1).csv", so ask for the name it really got.
+            ExportResult.Saved(uri.toString(), displayName(uri) ?: fileName)
         } catch (_: IOException) {
             ExportResult.Failed
         }
@@ -69,6 +71,11 @@ internal class CsvCharacterExporter(
         file.writeBytes(bytes)
         return FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
     }
+
+    private fun displayName(uri: Uri): String? =
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
 
     private companion object {
         val unsafeFileNameChars = Regex("[^A-Za-z0-9 ._-]")

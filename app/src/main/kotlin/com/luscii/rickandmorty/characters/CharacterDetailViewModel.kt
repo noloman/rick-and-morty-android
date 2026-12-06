@@ -64,9 +64,13 @@ class CharacterDetailViewModel(
         }
     }
 
+    private var exportJob: Job? = null
+
+    /** A second tap while the file is being written does nothing, so one tap makes one file. */
     private fun export() {
+        if (exportJob?.isActive == true) return
         val character = uiState.value.character ?: return
-        viewModelScope.launch {
+        exportJob = viewModelScope.launch {
             exportResult.value = exporter.export(character)
         }
     }

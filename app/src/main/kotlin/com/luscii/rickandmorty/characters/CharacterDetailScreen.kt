@@ -57,13 +57,15 @@ private fun CharacterDetailScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val exportedMessage = uiState.character?.let { stringResource(R.string.character_exported, it.name) }
+    val exportFailedMessage = stringResource(R.string.character_export_failed)
     LaunchedEffect(uiState.exportResult) {
-        val result = uiState.exportResult
-        if (result is ExportResult.Saved && exportedMessage != null) {
-            snackbarHostState.showExported(exportedMessage, result.uri.toUri())
-            // Only now: clearing the result earlier would restart this effect and close the snackbar.
-            onAction(CharacterDetailAction.ExportResultShown)
+        when (val result = uiState.exportResult) {
+            is ExportResult.Saved -> exportedMessage?.let { snackbarHostState.showExported(it, result.uri.toUri(), result.fileName) }
+            ExportResult.Failed -> snackbarHostState.showSnackbar(exportFailedMessage)
+            null -> return@LaunchedEffect
         }
+        // Only now: clearing the result earlier would restart this effect and close the snackbar.
+        onAction(CharacterDetailAction.ExportResultShown)
     }
     Scaffold(
         snackbarHost = { ExportSnackbarHost(snackbarHostState) },
