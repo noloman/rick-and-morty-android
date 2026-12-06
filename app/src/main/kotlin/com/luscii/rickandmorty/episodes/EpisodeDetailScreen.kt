@@ -53,7 +53,10 @@ private fun EpisodeDetailScreen(
                 title = { Text(uiState.episode?.code.orEmpty()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                        Icon(
+                            painterResource(R.drawable.ic_arrow_back),
+                            stringResource(R.string.back)
+                        )
                     }
                 },
             )
@@ -63,7 +66,9 @@ private fun EpisodeDetailScreen(
             EpisodeDetail(uiState.episode, uiState.characterIds, onCharacterClick, innerPadding)
         } else if (!uiState.isLoading) {
             Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(stringResource(R.string.episode_not_found))
@@ -93,7 +98,9 @@ private fun EpisodeDetail(
                 Text(episode.airDate ?: stringResource(R.string.episode_air_date_unknown))
                 Text(
                     text = stringResource(R.string.episode_characters),
-                    modifier = Modifier.padding(top = 20.dp).semantics { heading() },
+                    modifier = Modifier
+                        .padding(top = 20.dp)
+                        .semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
@@ -112,7 +119,10 @@ private fun EpisodeDetail(
 private fun EpisodeDetailPreview() {
     val episode = EpisodeItem(1, "Pilot", "02/12/2013", "S01E01")
     RickAndMortyTheme {
-        EpisodeDetailScreen(EpisodeDetailUiState(episode, listOf(1, 2, 35)), onCharacterClick = {}, onBack = {})
+        EpisodeDetailScreen(
+            EpisodeDetailUiState(episode, listOf(1, 2, 35)),
+            onCharacterClick = {},
+            onBack = {})
     }
 }
 
