@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.luscii.rickandmorty.domain.model.Character
 import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.repository.CharacterRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,8 +43,12 @@ class CharacterDetailViewModel(
         }
     }
 
+    private var refreshJob: Job? = null
+
+    /** A second tap while a refresh runs does nothing, so two requests can't race over [error]. */
     private fun refresh() {
-        viewModelScope.launch {
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             error.value = null
             error.value = repository.refreshCharacter(characterId) as? RefreshError
         }

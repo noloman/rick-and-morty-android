@@ -10,6 +10,7 @@ import com.luscii.rickandmorty.domain.repository.FakeCharacterRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -79,6 +80,29 @@ class CharacterDetailViewModelTest : KoinTest {
             assertEquals(CharacterDetailUiState(rick), awaitItem())
             assertEquals(CharacterDetailUiState(rick, RefreshError.Server), awaitItem())
         }
+    }
+
+    @Test
+    fun `shows not found for a character the server does not know`() = runTest {
+        repository.refreshResult = RefreshError.NotFound
+
+        viewModel(characterId = 99).uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(error = RefreshError.NotFound), awaitItem())
+        }
+    }
+
+    @Test
+    fun `a second retry while one runs sends no extra request`() = runTest {
+        repository.refreshResult = RefreshError.Network
+        val viewModel = viewModel(characterId = 1)
+        advanceUntilIdle()
+
+        viewModel.onAction(CharacterDetailAction.Refresh)
+        viewModel.onAction(CharacterDetailAction.Refresh)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.refreshCount)
     }
 
     private fun viewModel(characterId: Int) = get<CharacterDetailViewModel> { parametersOf(characterId) }
