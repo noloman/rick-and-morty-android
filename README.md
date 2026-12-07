@@ -66,6 +66,8 @@ The choices you're most likely to ask about, and why I made them:
 - Three modules instead of one per feature. It enforces the layers without a lot of Gradle setup for three screens.
 - Koin over Hilt: no code generation, and less setup for an app this size.
 - Fakes over mocks, so tests check what happened rather than which methods were called.
+- The air date is dd/mm/yyyy because the assignment asks for it. In a real app I'd use the phone's own date format, with `DateTimeFormatter.ofLocalizedDate`.
+- java.time for dates and times, because the app is Android only and minSdk 26 has it built in. In a Kotlin Multiplatform project I'd use kotlinx-datetime and `kotlin.time`.
 - ktlint through Spotless, in the Android Studio style, so the formatter and Android Studio's Reformat Code agree. CI fails on unformatted code, so formatting never shows up in a review.
 
 ## If I had more time
