@@ -111,7 +111,9 @@ private fun CharacterDetailScreen(
             )
 
             uiState.error != null -> Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 RefreshErrorMessage(
@@ -156,7 +158,9 @@ private fun CharacterDetail(
         )
         Text(
             text = character.name,
-            modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .semantics { heading() },
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
         )
