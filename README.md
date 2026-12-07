@@ -15,7 +15,7 @@ The first pull requests set up the models, network and storage. From the episode
 - [x] Export a character's details to a CSV file, then open or share it
 - [x] The episode list also refreshes in the background, about every 12 hours
 - [x] The list says when it was last updated, like "Updated 5 minutes ago"
-- [ ] Pull to refresh
+- [x] Pull to refresh on the episode list. A second pull while one is running does nothing
 
 ## Running it
 

@@ -129,6 +129,22 @@ class EpisodeListViewModelTest {
     }
 
     @Test
+    fun `ignores a second refresh while one is running`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.uiState.test {
+            awaitLoaded()
+
+            // A pull, then a second pull before the first one has finished.
+            viewModel.onAction(EpisodeListAction.Refresh)
+            viewModel.onAction(EpisodeListAction.Refresh)
+            awaitLoaded()
+        }
+        // The refresh at start and the first pull.
+        assertEquals(2, repository.refreshCount)
+    }
+
+    @Test
     fun `has no updated time before the first successful refresh`() = runTest {
         repository.refreshResult = RefreshError.Network
 

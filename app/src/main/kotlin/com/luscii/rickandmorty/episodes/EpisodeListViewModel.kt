@@ -7,6 +7,7 @@ import com.luscii.rickandmorty.domain.repository.EpisodeRepository
 import java.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +33,7 @@ sealed interface EpisodeListAction {
 class EpisodeListViewModel(private val repository: EpisodeRepository, private val clock: Clock) :
     ViewModel() {
     private val refreshState = MutableStateFlow(RefreshState(isLoading = true))
+    private var refreshJob: Job? = null
 
     // The time now, and again every minute, so "Updated 5 minutes ago" moves on while the screen is open.
     // It only ticks while the screen collects uiState.
@@ -73,8 +75,10 @@ class EpisodeListViewModel(private val repository: EpisodeRepository, private va
         }
     }
 
+    // A pull or a Retry while a refresh is still running does nothing, so only one request runs at a time.
     private fun refresh() {
-        viewModelScope.launch {
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             refreshState.value = RefreshState(isLoading = true)
             refreshState.value = RefreshState(error = repository.refresh() as? RefreshError)
         }

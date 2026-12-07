@@ -2,7 +2,6 @@ package com.luscii.rickandmorty.episodes
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -60,12 +60,13 @@ private fun EpisodeListScreen(
         },
     ) { innerPadding ->
         when {
-            uiState.episodes.isNotEmpty() -> EpisodeList(
-                uiState.episodes,
-                uiState.refreshedAgo,
-                onEpisodeClick,
-                innerPadding,
-            )
+            uiState.episodes.isNotEmpty() -> PullToRefreshBox(
+                isRefreshing = uiState.isLoading,
+                onRefresh = { onAction(EpisodeListAction.Refresh) },
+                modifier = Modifier.padding(innerPadding),
+            ) {
+                EpisodeList(uiState.episodes, uiState.refreshedAgo, onEpisodeClick)
+            }
 
             uiState.isLoading -> Loading(
                 stringResource(R.string.episodes_loading),
@@ -94,9 +95,8 @@ private fun EpisodeList(
     episodes: List<EpisodeItem>,
     refreshedAgo: RefreshedAgo?,
     onEpisodeClick: (Int) -> Unit,
-    contentPadding: PaddingValues,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (refreshedAgo != null) {
             item {
                 Text(
@@ -172,6 +172,19 @@ private fun EpisodeListPreview() {
     RickAndMortyTheme {
         EpisodeListScreen(
             EpisodeListUiState(episodes, refreshedAgo = RefreshedAgo.Minutes(5)),
+            onAction = {},
+            onEpisodeClick = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun EpisodeListRefreshingPreview() {
+    val episodes = listOf(EpisodeItem(1, "Pilot", "02/12/2013", "S01E01"))
+    RickAndMortyTheme {
+        EpisodeListScreen(
+            EpisodeListUiState(episodes, isLoading = true, refreshedAgo = RefreshedAgo.Hours(3)),
             onAction = {},
             onEpisodeClick = {},
         )
