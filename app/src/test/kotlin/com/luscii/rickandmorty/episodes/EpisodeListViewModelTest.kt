@@ -12,7 +12,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -183,8 +182,8 @@ class EpisodeListViewModelTest {
             assertEquals(RefreshedAgo.JustNow, awaitLoaded().refreshedAgo)
         }
 
-        // Two hours away. The ticker stops 5 seconds after the screen stops collecting.
-        advanceTimeBy(2.hours + 5.seconds)
+        // Two hours away. The ticker stops a little after the screen stops collecting.
+        advanceTimeBy(2.hours + EpisodeListViewModel.STOP_TIMEOUT)
 
         viewModel.uiState.test {
             // A StateFlow first replays its last value, from before the break.

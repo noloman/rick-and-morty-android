@@ -5,13 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.repository.EpisodeRepository
 import java.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -41,27 +43,27 @@ class EpisodeListViewModel(private val repository: EpisodeRepository, private va
     private val now = flow {
         while (true) {
             emit(clock.instant())
-            delay(60_000.milliseconds)
+            delay(1.minutes)
         }
     }
 
     // Reads the stored time, so a background refresh updates the line too.
-    private val refreshedAgo =
-        combine(repository.observeLastRefreshed(), now) { lastRefreshed, now ->
-            lastRefreshed?.let { refreshedAgo(it, now) }
+    private val refreshedAgoUpdates =
+        combine(repository.observeLastRefreshed(), now) { lastRefreshed, currentTime ->
+            lastRefreshed?.let { refreshedAgo(it, currentTime) }
         }
 
     // Reads the episodes again when a refresh ends, so a first load never looks like an empty list.
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<EpisodeListUiState> = refreshState
         .flatMapLatest { (isLoading, error) ->
-            combine(repository.observeEpisodes(), refreshedAgo) { episodes, refreshedAgo ->
-                EpisodeListUiState(episodes.map { it.toItem() }, isLoading, error, refreshedAgo)
+            combine(repository.observeEpisodes(), refreshedAgoUpdates) { episodes, ago ->
+                EpisodeListUiState(episodes.map { it.toItem() }, isLoading, error, ago)
             }
         }
         .stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
             EpisodeListUiState(isLoading = true),
         )
 
@@ -85,4 +87,10 @@ class EpisodeListViewModel(private val repository: EpisodeRepository, private va
     }
 
     private data class RefreshState(val isLoading: Boolean = false, val error: RefreshError? = null)
+
+    companion object {
+        // Keeps the state, and the ticker, alive this long after the screen stops collecting,
+        // so a rotation doesn't restart them.
+        val STOP_TIMEOUT = 5.seconds
+    }
 }
