@@ -2,22 +2,25 @@ package com.luscii.rickandmorty.episodes
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +55,22 @@ private fun EpisodeListScreen(
     onEpisodeClick: (Int) -> Unit,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.episodes_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.episodes_title)) },
+                actions = {
+                    // The same refresh as a pull, for people who can't or don't use the gesture.
+                    if (uiState.episodes.isNotEmpty()) {
+                        IconButton(onClick = { onAction(EpisodeListAction.Refresh) }) {
+                            Icon(
+                                painterResource(R.drawable.ic_refresh),
+                                stringResource(R.string.episodes_refresh),
+                            )
+                        }
+                    }
+                },
+            )
+        },
         bottomBar = {
             if (uiState.error != null && uiState.episodes.isNotEmpty()) {
                 RefreshErrorBar(uiState.error, onRetry = { onAction(EpisodeListAction.Refresh) })
@@ -60,11 +78,13 @@ private fun EpisodeListScreen(
         },
     ) { innerPadding ->
         when {
-            uiState.episodes.isNotEmpty() -> EpisodeList(
-                uiState.episodes,
-                onEpisodeClick,
-                innerPadding,
-            )
+            uiState.episodes.isNotEmpty() -> PullToRefreshBox(
+                isRefreshing = uiState.isLoading,
+                onRefresh = { onAction(EpisodeListAction.Refresh) },
+                modifier = Modifier.padding(innerPadding),
+            ) {
+                EpisodeList(uiState.episodes, uiState.refreshedAgo, onEpisodeClick)
+            }
 
             uiState.isLoading -> Loading(
                 stringResource(R.string.episodes_loading),
@@ -91,10 +111,20 @@ private fun EpisodeListScreen(
 @Composable
 private fun EpisodeList(
     episodes: List<EpisodeItem>,
+    refreshedAgo: RefreshedAgo?,
     onEpisodeClick: (Int) -> Unit,
-    contentPadding: PaddingValues,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        if (refreshedAgo != null) {
+            item {
+                Text(
+                    text = refreshedAgoText(refreshedAgo),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         items(episodes, key = { it.id }) { episode ->
             EpisodeRow(episode, onClick = { onEpisodeClick(episode.id) })
             HorizontalDivider()
@@ -109,6 +139,32 @@ private fun EpisodeList(
             )
         }
     }
+}
+
+@Composable
+private fun refreshedAgoText(refreshedAgo: RefreshedAgo): String = when (refreshedAgo) {
+    RefreshedAgo.JustNow -> stringResource(R.string.episodes_updated_just_now)
+
+    is RefreshedAgo.Minutes ->
+        pluralStringResource(
+            R.plurals.episodes_updated_minutes_ago,
+            refreshedAgo.count,
+            refreshedAgo.count,
+        )
+
+    is RefreshedAgo.Hours ->
+        pluralStringResource(
+            R.plurals.episodes_updated_hours_ago,
+            refreshedAgo.count,
+            refreshedAgo.count,
+        )
+
+    is RefreshedAgo.Days ->
+        pluralStringResource(
+            R.plurals.episodes_updated_days_ago,
+            refreshedAgo.count,
+            refreshedAgo.count,
+        )
 }
 
 @Composable
@@ -132,7 +188,24 @@ private fun EpisodeListPreview() {
         EpisodeItem(2, "Lawnmower Dog", "09/12/2013", "S01E02"),
     )
     RickAndMortyTheme {
-        EpisodeListScreen(EpisodeListUiState(episodes), onAction = {}, onEpisodeClick = {})
+        EpisodeListScreen(
+            EpisodeListUiState(episodes, refreshedAgo = RefreshedAgo.Minutes(5)),
+            onAction = {},
+            onEpisodeClick = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun EpisodeListRefreshingPreview() {
+    val episodes = listOf(EpisodeItem(1, "Pilot", "02/12/2013", "S01E01"))
+    RickAndMortyTheme {
+        EpisodeListScreen(
+            EpisodeListUiState(episodes, isLoading = true, refreshedAgo = RefreshedAgo.Hours(3)),
+            onAction = {},
+            onEpisodeClick = {},
+        )
     }
 }
 
@@ -156,7 +229,11 @@ private fun EpisodeListStoredErrorPreview() {
     val episodes = listOf(EpisodeItem(1, "Pilot", "02/12/2013", "S01E01"))
     RickAndMortyTheme {
         EpisodeListScreen(
-            EpisodeListUiState(episodes, error = RefreshError.Network),
+            EpisodeListUiState(
+                episodes,
+                error = RefreshError.Network,
+                refreshedAgo = RefreshedAgo.Days(2),
+            ),
             onAction = {},
             onEpisodeClick = {},
         )

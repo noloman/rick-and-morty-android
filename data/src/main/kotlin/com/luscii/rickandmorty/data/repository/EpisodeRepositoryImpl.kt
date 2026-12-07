@@ -12,6 +12,7 @@ import com.luscii.rickandmorty.domain.model.Episode
 import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.model.RefreshResult
 import com.luscii.rickandmorty.domain.repository.EpisodeRepository
+import java.time.Clock
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -24,6 +25,7 @@ internal class EpisodeRepositoryImpl(
     private val api: RickAndMortyApi,
     private val episodeDao: EpisodeDao,
     private val preferences: DataStore<Preferences>,
+    private val clock: Clock,
 ) : EpisodeRepository {
     private val refreshMutex = Mutex()
 
@@ -45,7 +47,7 @@ internal class EpisodeRepositoryImpl(
             },
             save = { episodes ->
                 episodeDao.replaceAll(episodes.map { it.toEntity() })
-                preferences.edit { it[LAST_REFRESHED] = Instant.now().toEpochMilli() }
+                preferences.edit { it[LAST_REFRESHED] = clock.millis() }
             },
         ).let {
             // The list always exists, so a 404 here is a server problem that Retry may fix.
