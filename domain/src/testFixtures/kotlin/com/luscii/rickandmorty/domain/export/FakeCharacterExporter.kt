@@ -1,8 +1,8 @@
 package com.luscii.rickandmorty.domain.export
 
 import com.luscii.rickandmorty.domain.model.Character
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 class FakeCharacterExporter : CharacterExporter {
     var result: ExportResult = ExportResult.Saved("content://exports/1", "Rick Sanchez.csv")

@@ -26,9 +26,8 @@ internal fun CharacterEntity.toDomain() = Character(
     episodeCount = episodeCount,
 )
 
-private fun parseStatus(text: String): CharacterStatus =
-    when (text.lowercase()) {
-        "alive" -> CharacterStatus.ALIVE
-        "dead" -> CharacterStatus.DEAD
-        else -> CharacterStatus.UNKNOWN
-    }
+private fun parseStatus(text: String): CharacterStatus = when (text.lowercase()) {
+    "alive" -> CharacterStatus.ALIVE
+    "dead" -> CharacterStatus.DEAD
+    else -> CharacterStatus.UNKNOWN
+}

@@ -22,7 +22,11 @@ val dataModule = module {
 
     single {
         // The database only caches what the API returns, so it can be rebuilt after a schema change.
-        Room.databaseBuilder(androidContext(), RickAndMortyDatabase::class.java, "rick_and_morty.db")
+        Room.databaseBuilder(
+            androidContext(),
+            RickAndMortyDatabase::class.java,
+            "rick_and_morty.db",
+        )
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }

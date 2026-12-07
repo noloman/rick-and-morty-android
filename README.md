@@ -21,9 +21,10 @@ The first pull requests set up the models, network and storage. From the episode
 You need Android Studio (JDK 21, the version CI uses) and a device or emulator on Android 8.0 (API 26) or newer.
 
 ```bash
-./gradlew installDebug                 # build and install on a connected device
-./gradlew assembleDebug test lint      # build, unit tests and lint, same as CI
-./gradlew connectedDebugAndroidTest    # database, CSV export and worker tests, need a device or emulator
+./gradlew installDebug                              # build and install on a connected device
+./gradlew spotlessCheck assembleDebug test lint     # formatting, build, unit tests and lint, same as CI
+./gradlew connectedDebugAndroidTest                 # database, CSV export and worker tests, need a device or emulator
+./gradlew spotlessApply                             # format the code with ktlint, Android Studio style
 ```
 
 ## How it's put together
@@ -50,7 +51,7 @@ Navigation uses Navigation 3. Dependency injection is Koin.
 
 Unit tests run on the JVM and cover the ViewModels for the episode list, episode detail and character detail, both repositories, the API parsing, the mapping into Room, the error mapping and the date formatting. I use hand-written fakes instead of a mocking library, and Turbine for flows. The API test uses OkHttp's MockWebServer, which is a real local server.
 
-The Room tests run on a device or emulator against an in-memory database. The background refresh worker is tested on a device too: it's built through Koin's WorkManager factory with a fake repository, and returns success, retry or failure for each refresh result. I run those locally and keep them out of CI, so CI stays fast and doesn't burn emulator minutes. CI (GitHub Actions) builds, runs the unit tests and lint on every pull request and every push to `main`.
+The Room tests run on a device or emulator against an in-memory database. The background refresh worker is tested on a device too: it's built through Koin's WorkManager factory with a fake repository, and returns success, retry or failure for each refresh result. I run those locally and keep them out of CI, so CI stays fast and doesn't burn emulator minutes. CI (GitHub Actions) checks the formatting, builds, and runs the unit tests and lint on every pull request and every push to `main`.
 
 ## Decisions
 
@@ -62,6 +63,7 @@ The choices you're most likely to ask about, and why I made them:
 - Three modules instead of one per feature. It enforces the layers without a lot of Gradle setup for three screens.
 - Koin over Hilt: no code generation, and less setup for an app this size.
 - Fakes over mocks, so tests check what happened rather than which methods were called.
+- ktlint through Spotless, in the Android Studio style, so the formatter and Android Studio's Reformat Code agree. CI fails on unformatted code, so formatting never shows up in a review.
 
 ## If I had more time
 

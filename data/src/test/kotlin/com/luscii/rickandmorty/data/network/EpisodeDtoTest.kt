@@ -1,10 +1,10 @@
 package com.luscii.rickandmorty.data.network
 
 import com.luscii.rickandmorty.data.database.EpisodeEntity
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class EpisodeDtoTest {
     private val dto = EpisodeDto(
@@ -39,7 +39,8 @@ class EpisodeDtoTest {
 
     @Test
     fun `malformed character URLs are skipped`() {
-        val urls = listOf("https://rickandmortyapi.com/api/character/", "not a url", ".../character/7")
+        val urls =
+            listOf("https://rickandmortyapi.com/api/character/", "not a url", ".../character/7")
 
         assertEquals(listOf(7), dto.copy(characterUrls = urls).toEntity().characterIds)
     }

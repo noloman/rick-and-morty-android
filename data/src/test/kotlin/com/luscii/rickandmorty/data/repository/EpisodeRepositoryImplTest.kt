@@ -30,7 +30,8 @@ class EpisodeRepositoryImplTest {
 
     @Test
     fun `refresh stores the episodes of every page`() = runTest {
-        api.episodes = { page -> EpisodePageDto(PageInfoDto(pages = 3), listOf(episode(id = page))) }
+        api.episodes =
+            { page -> EpisodePageDto(PageInfoDto(pages = 3), listOf(episode(id = page))) }
 
         assertEquals(RefreshResult.Success, repository.refresh())
 

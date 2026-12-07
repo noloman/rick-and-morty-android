@@ -19,4 +19,4 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew assembleDebug test lint
+      - run: ./gradlew spotlessCheck assembleDebug test lint

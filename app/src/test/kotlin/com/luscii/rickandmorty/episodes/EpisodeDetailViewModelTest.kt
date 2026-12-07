@@ -25,9 +25,14 @@ import org.koin.test.get
 @OptIn(ExperimentalCoroutinesApi::class)
 class EpisodeDetailViewModelTest : KoinTest {
     private val pilot = Episode(1, "Pilot", LocalDate.of(2013, 12, 2), "S01E01", listOf(1, 2))
-    private val lawnmowerDog = Episode(2, "Lawnmower Dog", LocalDate.of(2013, 12, 9), "S01E02", listOf(1, 38))
-    private val noCharacters = Episode(3, "Anatomy Park", LocalDate.of(2013, 12, 16), "S01E03", emptyList())
-    private val repository = FakeEpisodeRepository().apply { remoteEpisodes = listOf(pilot, lawnmowerDog, noCharacters) }
+    private val lawnmowerDog =
+        Episode(2, "Lawnmower Dog", LocalDate.of(2013, 12, 9), "S01E02", listOf(1, 38))
+    private val noCharacters =
+        Episode(3, "Anatomy Park", LocalDate.of(2013, 12, 16), "S01E03", emptyList())
+    private val repository = FakeEpisodeRepository().apply {
+        remoteEpisodes =
+            listOf(pilot, lawnmowerDog, noCharacters)
+    }
 
     @Before
     fun setUp() {

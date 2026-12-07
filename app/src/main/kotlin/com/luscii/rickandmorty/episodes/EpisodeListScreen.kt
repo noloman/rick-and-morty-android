@@ -33,9 +33,16 @@ import com.luscii.rickandmorty.ui.theme.RickAndMortyTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun EpisodeListScreen(onEpisodeClick: (Int) -> Unit, viewModel: EpisodeListViewModel = koinViewModel()) {
+fun EpisodeListScreen(
+    onEpisodeClick: (Int) -> Unit,
+    viewModel: EpisodeListViewModel = koinViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    EpisodeListScreen(uiState = uiState, onAction = viewModel::onAction, onEpisodeClick = onEpisodeClick)
+    EpisodeListScreen(
+        uiState = uiState,
+        onAction = viewModel::onAction,
+        onEpisodeClick = onEpisodeClick,
+    )
 }
 
 @Composable
@@ -53,16 +60,26 @@ private fun EpisodeListScreen(
         },
     ) { innerPadding ->
         when {
-            uiState.episodes.isNotEmpty() -> EpisodeList(uiState.episodes, onEpisodeClick, innerPadding)
+            uiState.episodes.isNotEmpty() -> EpisodeList(
+                uiState.episodes,
+                onEpisodeClick,
+                innerPadding,
+            )
 
-            uiState.isLoading -> Loading(stringResource(R.string.episodes_loading), Modifier.padding(innerPadding))
+            uiState.isLoading -> Loading(
+                stringResource(R.string.episodes_loading),
+                Modifier.padding(innerPadding),
+            )
 
             else -> Box(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 if (uiState.error != null) {
-                    RefreshErrorMessage(uiState.error, onRetry = { onAction(EpisodeListAction.Refresh) })
+                    RefreshErrorMessage(
+                        error = uiState.error,
+                        onRetry = { onAction(EpisodeListAction.Refresh) },
+                    )
                 } else {
                     Text(stringResource(R.string.episodes_empty))
                 }
@@ -123,7 +140,11 @@ private fun EpisodeListPreview() {
 @Composable
 private fun EpisodeListErrorPreview() {
     RickAndMortyTheme {
-        EpisodeListScreen(EpisodeListUiState(error = RefreshError.Network), onAction = {}, onEpisodeClick = {})
+        EpisodeListScreen(
+            EpisodeListUiState(error = RefreshError.Network),
+            onAction = {},
+            onEpisodeClick = {},
+        )
     }
 }
 

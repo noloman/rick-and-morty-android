@@ -22,8 +22,10 @@ class RefreshEpisodesWorker(
 
     override suspend fun doWork(): Result = when (episodeRepository.refresh()) {
         RefreshResult.Success -> Result.success()
+
         // No connection or a server hiccup: WorkManager tries again later, with backoff.
         RefreshError.Network, RefreshError.Server -> Result.retry()
+
         // Retrying won't help. The next 12-hour run still happens.
         // The repository already turns NotFound into Server; it's listed so the when covers every case.
         RefreshError.NotFound, is RefreshError.Unknown -> Result.failure()

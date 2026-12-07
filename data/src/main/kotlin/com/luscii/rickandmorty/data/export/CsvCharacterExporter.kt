@@ -12,11 +12,11 @@ import com.luscii.rickandmorty.domain.export.CharacterCsv
 import com.luscii.rickandmorty.domain.export.CharacterExporter
 import com.luscii.rickandmorty.domain.export.ExportResult
 import com.luscii.rickandmorty.domain.model.Character
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
 
 /**
  * Android 10 and later: the Downloads collection, which needs no permission and shows in the Files app.
@@ -60,7 +60,14 @@ internal class CsvCharacterExporter(
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("No stream for $uri")
             stream.use { it.write(bytes) }
-            val published = resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            val published = resolver.update(
+                uri,
+                ContentValues().apply {
+                    put(MediaStore.Downloads.IS_PENDING, 0)
+                },
+                null,
+                null,
+            )
             if (published == 0) throw IOException("Downloads didn't make $uri visible")
         } catch (e: IOException) {
             resolver.delete(uri, null, null) // Don't leave a hidden, half-made file behind.
@@ -76,8 +83,13 @@ internal class CsvCharacterExporter(
         return FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
     }
 
-    private fun displayName(uri: Uri): String? =
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
+    private fun displayName(uri: Uri): String? = context.contentResolver.query(
+        uri,
+        arrayOf(OpenableColumns.DISPLAY_NAME),
+        null,
+        null,
+        null,
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
 }

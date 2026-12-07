@@ -24,9 +24,9 @@ import com.luscii.rickandmorty.R
 import com.luscii.rickandmorty.domain.model.RefreshError
 
 @Composable
-fun RefreshErrorMessage(error: RefreshError, onRetry: () -> Unit) {
+fun RefreshErrorMessage(error: RefreshError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(24.dp),
+        modifier = modifier.fillMaxWidth().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -43,8 +43,8 @@ fun RefreshErrorMessage(error: RefreshError, onRetry: () -> Unit) {
 
 /** A bottom bar for when stored data is still on screen. */
 @Composable
-fun RefreshErrorBar(error: RefreshError, onRetry: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+fun RefreshErrorBar(error: RefreshError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

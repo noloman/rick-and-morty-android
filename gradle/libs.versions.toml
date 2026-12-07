@@ -8,6 +8,11 @@ agp = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.15"
 
+# Formatting
+composeRules = "0.6.10"
+ktlint = "1.8.0"
+spotless = "8.12.0"
+
 activity = "1.13.0"
 androidxTest = "1.7.0"
 coil = "3.6.3"
@@ -27,6 +32,7 @@ turbine = "1.2.1"
 work = "2.12.0"
 
 [libraries]
+compose-rules-ktlint = { module = "io.nlopez.compose.rules:ktlint", version.ref = "composeRules" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-core = { module = "androidx.core:core", version.ref = "core" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -71,3 +77,4 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

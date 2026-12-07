@@ -14,7 +14,10 @@ private val logger = Logger.getLogger("FetchAndSave")
 private const val HTTP_NOT_FOUND = 404
 
 /** Turns the expected network and storage exceptions into a [RefreshError]. */
-internal suspend fun <T> fetchAndSave(fetch: suspend () -> T, save: suspend (T) -> Unit): RefreshResult {
+internal suspend fun <T> fetchAndSave(
+    fetch: suspend () -> T,
+    save: suspend (T) -> Unit,
+): RefreshResult {
     val fetched = try {
         fetch()
     } catch (_: IOException) {

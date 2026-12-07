@@ -34,7 +34,11 @@ class EpisodeListViewModel(private val repository: EpisodeRepository) : ViewMode
                 EpisodeListUiState(episodes.map { it.toItem() }, isLoading, error)
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EpisodeListUiState(isLoading = true))
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            EpisodeListUiState(isLoading = true),
+        )
 
     init {
         refresh()
