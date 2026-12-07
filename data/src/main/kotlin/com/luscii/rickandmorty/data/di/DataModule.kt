@@ -14,6 +14,7 @@ import com.luscii.rickandmorty.data.repository.EpisodeRepositoryImpl
 import com.luscii.rickandmorty.domain.export.CharacterExporter
 import com.luscii.rickandmorty.domain.repository.CharacterRepository
 import com.luscii.rickandmorty.domain.repository.EpisodeRepository
+import java.time.Clock
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -38,6 +39,8 @@ val dataModule = module {
             produceFile = { androidContext().preferencesDataStoreFile("refresh") },
         )
     }
+    // One clock for the app: the repository stores refresh times with it and the episode list reads them with it.
+    single<Clock> { Clock.systemUTC() }
     single<EpisodeRepository> { EpisodeRepositoryImpl(get(), get(), get(), get()) }
     single<CharacterRepository> { CharacterRepositoryImpl(get(), get()) }
     single<CharacterExporter> { CsvCharacterExporter(androidContext()) }
