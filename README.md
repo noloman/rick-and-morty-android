@@ -13,7 +13,7 @@ The first pull requests set up the models, network and storage. From the episode
 - [x] Character detail: picture, name, status, species, origin and number of episodes
 - [x] Characters you've opened are stored too, so their details still show offline (the picture only if the image cache still has it)
 - [x] Export a character's details to a CSV file, then open or share it
-- [ ] Background refresh with WorkManager
+- [x] The episode list also refreshes in the background, about every 12 hours
 - [ ] Pull to refresh and a "last refreshed" time
 
 ## Running it
@@ -41,6 +41,8 @@ The database is the single source of truth. Screens observe Room, and a refresh 
 A refresh returns `Success` or a `RefreshError` (`Network`, `Server`, `NotFound` or `Unknown`) instead of throwing when something I expect goes wrong, so the screen can show the right message and the compiler makes sure every case is handled. `NotFound` is a 404 for one character: retrying can't help, so that message has no Retry button. The episode list always exists, so a 404 there counts as `Server` and keeps Retry. The repository only catches exceptions it knows how to map. Anything else is a bug, and I'd rather see it crash than hide it.
 
 Export writes one CSV file per character (RFC 4180: a header row, quotes only where a field needs them) in plain UTF-8 without a byte-order mark. Google Sheets, Numbers and LibreOffice read the names correctly; Excel can guess the wrong encoding on a double-click, so there "Data > From Text/CSV" is the way to open it. On Android 10 and newer it goes into Downloads through MediaStore, which needs no permission and shows up in the Files app. Android 8 and 9 would need a storage permission for that, so there the file stays in the app's own storage and Open and Share hand it over through a `FileProvider`. The writing happens on the IO dispatcher, and a storage failure comes back as `ExportResult.Failed`, the same typed-result idea as a refresh.
+
+The episode list also refreshes in the background with WorkManager, about every 12 hours, and only when there's a connection and the battery isn't low. Episodes rarely change, so twice a day is plenty, and it saves the battery. It's scheduled once at app start as unique periodic work with `KEEP`, so opening the app again doesn't reset the timer. The worker calls the same repository `refresh()` as the screen, so a background and a manual refresh can't run at the same time; they share one lock. A `Network` or `Server` error returns `retry()`, so WorkManager tries again later with backoff; anything else returns `failure()`, and the next 12-hour run happens anyway. The worker gets its repository from Koin through Koin's WorkManager factory, which is why the manifest turns off WorkManager's default start-up.
 
 Navigation uses Navigation 3. Dependency injection is Koin.
 
