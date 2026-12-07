@@ -19,5 +19,7 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # Keep the trailing commas the code already uses, so adding an argument changes one line.
 ij_kotlin_allow_trailing_comma = true
 ij_kotlin_allow_trailing_comma_on_call_site = true
+# Plain alphabetical imports, so Android Studio's Optimize Imports matches ktlint's android_studio style.
+ij_kotlin_imports_layout = *
 # A class with 4 or more parameters keeps one parameter per line, with a trailing comma.
 ktlint_class_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than = 4
