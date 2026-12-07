@@ -29,6 +29,7 @@ class RefreshEpisodesWorkerTest {
     @Before
     fun setUp() = loadKoinModules(fakeRepositoryModule)
 
+    // This also drops the real repository from Koin, which is fine: the test process ends after the run.
     @After
     fun tearDown() = unloadKoinModules(fakeRepositoryModule)
 
@@ -48,6 +49,13 @@ class RefreshEpisodesWorkerTest {
     @Test
     fun retriesWithoutAConnection() = runTest {
         repository.refreshResult = RefreshError.Network
+
+        assertEquals(Result.retry(), runWorker())
+    }
+
+    @Test
+    fun retriesOnAServerError() = runTest {
+        repository.refreshResult = RefreshError.Server
 
         assertEquals(Result.retry(), runWorker())
     }

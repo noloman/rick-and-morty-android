@@ -25,13 +25,14 @@ class RefreshEpisodesWorker(
         // No connection or a server hiccup: WorkManager tries again later, with backoff.
         RefreshError.Network, RefreshError.Server -> Result.retry()
         // Retrying won't help. The next 12-hour run still happens.
+        // The repository already turns NotFound into Server; it's listed so the when covers every case.
         RefreshError.NotFound, is RefreshError.Unknown -> Result.failure()
     }
 
     companion object {
         private const val WORK_NAME = "refresh-episodes"
 
-        /** Once every 12 hours, only online and not on a low battery. KEEP leaves an existing schedule alone. */
+        /** Once every 12 hours, only online and not on a low battery. UPDATE applies changed settings without resetting the timer. */
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -41,7 +42,7 @@ class RefreshEpisodesWorker(
                 .setConstraints(constraints)
                 .build()
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
     }
 }

@@ -23,7 +23,7 @@ You need Android Studio (JDK 21, the version CI uses) and a device or emulator o
 ```bash
 ./gradlew installDebug                 # build and install on a connected device
 ./gradlew assembleDebug test lint      # build, unit tests and lint, same as CI
-./gradlew connectedDebugAndroidTest    # database tests, need a device or emulator
+./gradlew connectedDebugAndroidTest    # database, CSV export and worker tests, need a device or emulator
 ```
 
 ## How it's put together
@@ -42,7 +42,7 @@ A refresh returns `Success` or a `RefreshError` (`Network`, `Server`, `NotFound`
 
 Export writes one CSV file per character (RFC 4180: a header row, quotes only where a field needs them) in plain UTF-8 without a byte-order mark. Google Sheets, Numbers and LibreOffice read the names correctly; Excel can guess the wrong encoding on a double-click, so there "Data > From Text/CSV" is the way to open it. On Android 10 and newer it goes into Downloads through MediaStore, which needs no permission and shows up in the Files app. Android 8 and 9 would need a storage permission for that, so there the file stays in the app's own storage and Open and Share hand it over through a `FileProvider`. The writing happens on the IO dispatcher, and a storage failure comes back as `ExportResult.Failed`, the same typed-result idea as a refresh.
 
-The episode list also refreshes in the background with WorkManager, about every 12 hours, and only when there's a connection and the battery isn't low. Episodes rarely change, so twice a day is plenty, and it saves the battery. It's scheduled once at app start as unique periodic work with `KEEP`, so opening the app again doesn't reset the timer. The worker calls the same repository `refresh()` as the screen, so a background and a manual refresh can't run at the same time; they share one lock. A `Network` or `Server` error returns `retry()`, so WorkManager tries again later with backoff; anything else returns `failure()`, and the next 12-hour run happens anyway. The worker gets its repository from Koin through Koin's WorkManager factory, which is why the manifest turns off WorkManager's default start-up.
+The episode list also refreshes in the background with WorkManager, about every 12 hours, and only when there's a connection and the battery isn't low. Episodes rarely change, so twice a day is plenty, and it saves the battery. It's enqueued on every app start as unique periodic work with `UPDATE`, so opening the app again doesn't reset the timer, and a later version that changes the interval or the conditions still reaches phones that already have the app. The first run happens straight away once there's a connection, not 12 hours later. The worker calls the same repository `refresh()` as the screen, so a background and a manual refresh can't run at the same time: they share one lock, and the second one waits for the first to finish. A `Network` or `Server` error returns `retry()`, so WorkManager tries again later with backoff; `Unknown` returns `failure()`, and the next 12-hour run happens anyway. (`NotFound` can't reach the worker: the repository already turns it into `Server`.) The worker gets its repository from Koin through Koin's WorkManager factory, which is why the manifest turns off WorkManager's default start-up.
 
 Navigation uses Navigation 3. Dependency injection is Koin.
 
@@ -50,7 +50,7 @@ Navigation uses Navigation 3. Dependency injection is Koin.
 
 Unit tests run on the JVM and cover the ViewModels for the episode list, episode detail and character detail, both repositories, the API parsing, the mapping into Room, the error mapping and the date formatting. I use hand-written fakes instead of a mocking library, and Turbine for flows. The API test uses OkHttp's MockWebServer, which is a real local server.
 
-The Room tests run on a device or emulator against an in-memory database. I run those locally and keep them out of CI, so CI stays fast and doesn't burn emulator minutes. CI (GitHub Actions) builds, runs the unit tests and lint on every pull request and every push to `main`.
+The Room tests run on a device or emulator against an in-memory database. The background refresh worker is tested on a device too: it's built through Koin's WorkManager factory with a fake repository, and returns success, retry or failure for each refresh result. I run those locally and keep them out of CI, so CI stays fast and doesn't burn emulator minutes. CI (GitHub Actions) builds, runs the unit tests and lint on every pull request and every push to `main`.
 
 ## Decisions
 
