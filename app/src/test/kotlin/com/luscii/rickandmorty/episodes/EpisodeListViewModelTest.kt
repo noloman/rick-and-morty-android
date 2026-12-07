@@ -8,6 +8,7 @@ import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.model.RefreshResult
 import com.luscii.rickandmorty.domain.repository.EpisodeRepository
 import com.luscii.rickandmorty.domain.repository.FakeEpisodeRepository
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -25,9 +26,15 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.koin.core.context.loadKoinModules
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.koin.test.KoinTest
+import org.koin.test.get
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class EpisodeListViewModelTest {
+class EpisodeListViewModelTest : KoinTest {
     private val episodes = listOf(
         Episode(1, "Pilot", LocalDate.of(2013, 12, 2), "S01E01", listOf(1, 2)),
         Episode(2, "Lawnmower Dog", LocalDate.of(2013, 12, 9), "S01E02", listOf(1)),
@@ -40,14 +47,25 @@ class EpisodeListViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val clock = VirtualClock(dispatcher.scheduler)
 
-    private fun viewModel(repository: EpisodeRepository = this.repository) =
-        EpisodeListViewModel(repository, clock)
-
     @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        startKoin {
+            modules(
+                episodesModule,
+                module {
+                    single<EpisodeRepository> { repository }
+                    single<Clock> { clock }
+                },
+            )
+        }
+    }
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        stopKoin()
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun `loads the episodes when it starts`() = runTest {
@@ -75,7 +93,9 @@ class EpisodeListViewModelTest {
             override fun observeEpisodes() = repository.observeEpisodes().onEach { delay(100) }
         }
 
-        viewModel(slowStorage).uiState.test {
+        loadKoinModules(module { single<EpisodeRepository> { slowStorage } })
+
+        viewModel().uiState.test {
             assertEquals(
                 EpisodeListUiState(items, refreshedAgo = RefreshedAgo.JustNow),
                 awaitLoaded(),
@@ -193,6 +213,8 @@ class EpisodeListViewModelTest {
         // Only the refresh at start: the new time came from the clock.
         assertEquals(1, repository.refreshCount)
     }
+
+    private fun viewModel() = get<EpisodeListViewModel>()
 
     private suspend fun ReceiveTurbine<EpisodeListUiState>.awaitLoaded(): EpisodeListUiState {
         var state = awaitItem()
