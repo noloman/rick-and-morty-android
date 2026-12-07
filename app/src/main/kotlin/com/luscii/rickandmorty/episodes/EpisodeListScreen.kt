@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -18,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +55,22 @@ private fun EpisodeListScreen(
     onEpisodeClick: (Int) -> Unit,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.episodes_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.episodes_title)) },
+                actions = {
+                    // The same refresh as a pull, for people who can't or don't use the gesture.
+                    if (uiState.episodes.isNotEmpty()) {
+                        IconButton(onClick = { onAction(EpisodeListAction.Refresh) }) {
+                            Icon(
+                                painterResource(R.drawable.ic_refresh),
+                                stringResource(R.string.episodes_refresh),
+                            )
+                        }
+                    }
+                },
+            )
+        },
         bottomBar = {
             if (uiState.error != null && uiState.episodes.isNotEmpty()) {
                 RefreshErrorBar(uiState.error, onRetry = { onAction(EpisodeListAction.Refresh) })

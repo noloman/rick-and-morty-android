@@ -4,6 +4,7 @@
 
     <string name="episodes_title">Episodes</string>
     <string name="episodes_loading">Loading episodes</string>
+    <string name="episodes_refresh">Refresh episodes</string>
     <string name="episodes_empty">No episodes found</string>
     <string name="episode_air_date_unknown">Air date unknown</string>
     <plurals name="episodes_end_of_list">
