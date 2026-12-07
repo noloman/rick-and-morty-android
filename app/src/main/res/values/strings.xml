@@ -25,6 +25,11 @@
     <string name="character_species">Species</string>
     <string name="character_origin">Origin</string>
     <string name="character_episode_count">Number of episodes</string>
+    <string name="character_export">Export to CSV</string>
+    <string name="character_exported">%1$s saved as CSV</string>
+    <string name="character_export_failed">Couldn\'t save the CSV. Check that there is free space and try again.</string>
+    <string name="export_open">Open</string>
+    <string name="export_share">Share</string>
 
     <string name="back">Back</string>
 

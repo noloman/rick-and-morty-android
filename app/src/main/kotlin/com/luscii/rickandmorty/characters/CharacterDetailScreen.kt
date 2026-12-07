@@ -14,10 +14,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,9 +31,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.luscii.rickandmorty.R
+import com.luscii.rickandmorty.domain.export.ExportResult
 import com.luscii.rickandmorty.domain.model.Character
 import com.luscii.rickandmorty.domain.model.CharacterStatus
 import com.luscii.rickandmorty.domain.model.RefreshError
@@ -50,13 +55,33 @@ private fun CharacterDetailScreen(
     onAction: (CharacterDetailAction) -> Unit,
     onBack: () -> Unit,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val exportedMessage = uiState.character?.let { stringResource(R.string.character_exported, it.name) }
+    val exportFailedMessage = stringResource(R.string.character_export_failed)
+    LaunchedEffect(uiState.exportResult) {
+        when (val result = uiState.exportResult) {
+            is ExportResult.Saved -> exportedMessage?.let { snackbarHostState.showExported(it, result.uri.toUri(), result.fileName) }
+            ExportResult.Failed -> snackbarHostState.showSnackbar(exportFailedMessage)
+            null -> return@LaunchedEffect
+        }
+        // Only now: clearing the result earlier would restart this effect and close the snackbar.
+        onAction(CharacterDetailAction.ExportResultShown)
+    }
     Scaffold(
+        snackbarHost = { ExportSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.character_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    if (uiState.character != null) {
+                        IconButton(onClick = { onAction(CharacterDetailAction.Export) }) {
+                            Icon(painterResource(R.drawable.ic_download), stringResource(R.string.character_export))
+                        }
                     }
                 },
             )

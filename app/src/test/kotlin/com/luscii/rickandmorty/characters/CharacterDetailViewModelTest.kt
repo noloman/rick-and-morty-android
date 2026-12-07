@@ -1,6 +1,9 @@
 package com.luscii.rickandmorty.characters
 
 import app.cash.turbine.test
+import com.luscii.rickandmorty.domain.export.CharacterExporter
+import com.luscii.rickandmorty.domain.export.ExportResult
+import com.luscii.rickandmorty.domain.export.FakeCharacterExporter
 import com.luscii.rickandmorty.domain.model.Character
 import com.luscii.rickandmorty.domain.model.CharacterStatus
 import com.luscii.rickandmorty.domain.model.RefreshError
@@ -30,12 +33,19 @@ class CharacterDetailViewModelTest : KoinTest {
     private val rick = Character(1, "Rick Sanchez", CharacterStatus.ALIVE, "Human", "Earth (C-137)", "", 51)
     private val morty = Character(2, "Morty Smith", CharacterStatus.ALIVE, "Human", "unknown", "", 51)
     private val repository = FakeCharacterRepository().apply { remoteCharacters = listOf(rick, morty) }
+    private val exporter = FakeCharacterExporter()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
         startKoin {
-            modules(charactersModule, module { single<CharacterRepository> { repository } })
+            modules(
+                charactersModule,
+                module {
+                    single<CharacterRepository> { repository }
+                    single<CharacterExporter> { exporter }
+                },
+            )
         }
     }
 
@@ -103,6 +113,88 @@ class CharacterDetailViewModelTest : KoinTest {
         advanceUntilIdle()
 
         assertEquals(2, repository.refreshCount)
+    }
+
+    @Test
+    fun `export saves the shown character until the screen has shown the result`() = runTest {
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = exporter.result), awaitItem())
+            assertEquals(listOf(rick), exporter.exported)
+
+            viewModel.onAction(CharacterDetailAction.ExportResultShown)
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+        }
+    }
+
+    @Test
+    fun `a failed export is reported`() = runTest {
+        exporter.result = ExportResult.Failed
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+        }
+    }
+
+    @Test
+    fun `a second failed export is reported again`() = runTest {
+        exporter.result = ExportResult.Failed
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+            viewModel.onAction(CharacterDetailAction.ExportResultShown)
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+        }
+        assertEquals(listOf(rick, rick), exporter.exported)
+    }
+
+    @Test
+    fun `export before the character has loaded does nothing`() = runTest {
+        repository.refreshResult = RefreshError.Network
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(error = RefreshError.Network), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(emptyList<Character>(), exporter.exported)
+    }
+
+    @Test
+    fun `a second export tap while one runs writes no extra file`() = runTest {
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = exporter.result), awaitItem())
+        }
+        assertEquals(listOf(rick), exporter.exported)
     }
 
     private fun viewModel(characterId: Int) = get<CharacterDetailViewModel> { parametersOf(characterId) }

@@ -1,0 +1,64 @@
+package com.luscii.rickandmorty.domain.export
+
+import com.luscii.rickandmorty.domain.model.Character
+import com.luscii.rickandmorty.domain.model.CharacterStatus
+
+/** Turns characters into CSV text (RFC 4180): a header line, then one line per character. */
+object CharacterCsv {
+    const val MIME_TYPE = "text/csv"
+
+    private const val HEADER = "id,name,status,species,origin,episode_count,image_url"
+
+    // RFC 4180 ends every line, the last one too, with CRLF.
+    private const val LINE_END = "\r\n"
+
+    // Well under the 255 bytes most file systems allow, even when every letter takes several bytes.
+    private const val MAX_NAME_LENGTH = 100
+
+    /**
+     * "Rick Sanchez" -> "Rick Sanchez.csv". Replaces only the characters a file name can't hold, so "Rick/Morty" can't
+     * make a folder, and falls back to "character-1.csv" when no letter or digit is left.
+     */
+    fun fileName(character: Character): String {
+        val safeName = character.name.trim()
+            // The characters Android's FAT rule (FileUtils.isValidFatFilenameChar) rejects.
+            .map { if (it.isISOControl() || it in "\"*/:<>?\\|") '_' else it }
+            .joinToString("")
+            .take(MAX_NAME_LENGTH)
+            .trimEnd()
+        val name = if (safeName.any { it.isLetterOrDigit() }) safeName else "character-${character.id}"
+        return "$name.csv"
+    }
+
+    fun format(characters: List<Character>): String {
+        val lines = listOf(HEADER) + characters.map { row(it) }
+        return lines.joinToString(LINE_END) + LINE_END
+    }
+
+    private fun row(character: Character): String {
+        val values = listOf(
+            character.id.toString(),
+            character.name,
+            statusLabel(character.status),
+            character.species,
+            character.originName,
+            character.episodeCount.toString(),
+            character.imageUrl,
+        )
+        return values.joinToString(",") { escape(it) }
+    }
+
+    private fun statusLabel(status: CharacterStatus): String = when (status) {
+        CharacterStatus.ALIVE -> "Alive"
+        CharacterStatus.DEAD -> "Dead"
+        CharacterStatus.UNKNOWN -> "Unknown"
+    }
+
+    // A value with a comma, a quote or a line break goes inside quotes, and its own quotes are doubled:
+    // Rick "the Smart" -> "Rick ""the Smart"""
+    private fun escape(value: String): String {
+        val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
+        if (!needsQuotes) return value
+        return "\"" + value.replace("\"", "\"\"") + "\""
+    }
+}
