@@ -12,6 +12,24 @@ object CharacterCsv {
     // RFC 4180 ends every line, the last one too, with CRLF.
     private const val LINE_END = "\r\n"
 
+    // Well under the 255 bytes most file systems allow, even when every letter takes several bytes.
+    private const val MAX_NAME_LENGTH = 100
+
+    /**
+     * "Rick Sanchez" -> "Rick Sanchez.csv". Replaces only the characters a file name can't hold, so "Rick/Morty" can't
+     * make a folder, and falls back to "character-1.csv" when no letter or digit is left.
+     */
+    fun fileName(character: Character): String {
+        val safeName = character.name.trim()
+            // The characters Android's FAT rule (FileUtils.isValidFatFilenameChar) rejects.
+            .map { if (it.isISOControl() || it in "\"*/:<>?\\|") '_' else it }
+            .joinToString("")
+            .take(MAX_NAME_LENGTH)
+            .trimEnd()
+        val name = if (safeName.any { it.isLetterOrDigit() }) safeName else "character-${character.id}"
+        return "$name.csv"
+    }
+
     fun format(characters: List<Character>): String {
         val lines = listOf(HEADER) + characters.map { row(it) }
         return lines.joinToString(LINE_END) + LINE_END

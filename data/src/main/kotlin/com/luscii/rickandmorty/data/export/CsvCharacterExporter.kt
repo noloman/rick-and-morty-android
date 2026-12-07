@@ -31,7 +31,7 @@ internal class CsvCharacterExporter(
 ) : CharacterExporter {
 
     override suspend fun export(character: Character): ExportResult = withContext(ioDispatcher) {
-        val fileName = character.name.replace(unsafeFileNameChars, "_").ifBlank { "character-${character.id}" } + ".csv"
+        val fileName = CharacterCsv.fileName(character)
         val bytes = CharacterCsv.format(listOf(character)).toByteArray()
         try {
             val uri = if (useDownloads && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -79,8 +79,4 @@ internal class CsvCharacterExporter(
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
-
-    private companion object {
-        val unsafeFileNameChars = Regex("[^A-Za-z0-9 ._-]")
-    }
 }

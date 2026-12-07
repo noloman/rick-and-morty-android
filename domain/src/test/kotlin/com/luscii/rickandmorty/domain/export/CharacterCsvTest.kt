@@ -44,4 +44,44 @@ class CharacterCsvTest {
 
         assertEquals(header + "1,Rick Sanchez,Alive,\"Human\nRobot\",Earth (C-137),51,https://img/1.jpeg\r\n", row)
     }
+
+    @Test
+    fun `names the file after the character`() {
+        assertEquals("Rick Sanchez.csv", CharacterCsv.fileName(rick))
+    }
+
+    @Test
+    fun `replaces a slash so the name can't make a folder`() {
+        assertEquals("Rick_Morty.csv", CharacterCsv.fileName(rick.copy(name = "Rick/Morty")))
+    }
+
+    @Test
+    fun `keeps a dot`() {
+        assertEquals("Mr. Poopybutthole.csv", CharacterCsv.fileName(rick.copy(name = "Mr. Poopybutthole")))
+    }
+
+    @Test
+    fun `keeps brackets and a dash`() {
+        assertEquals("Rick (C-137).csv", CharacterCsv.fileName(rick.copy(name = "Rick (C-137)")))
+    }
+
+    @Test
+    fun `keeps letters with accents`() {
+        assertEquals("Zürich.csv", CharacterCsv.fileName(rick.copy(name = "Zürich")))
+    }
+
+    @Test
+    fun `uses the id when no letter or digit is left`() {
+        assertEquals("character-1.csv", CharacterCsv.fileName(rick.copy(name = "???")))
+    }
+
+    @Test
+    fun `uses the id for a blank name`() {
+        assertEquals("character-1.csv", CharacterCsv.fileName(rick.copy(name = "   ")))
+    }
+
+    @Test
+    fun `cuts a long name to 100 characters`() {
+        assertEquals("a".repeat(100) + ".csv", CharacterCsv.fileName(rick.copy(name = "a".repeat(150))))
+    }
 }
