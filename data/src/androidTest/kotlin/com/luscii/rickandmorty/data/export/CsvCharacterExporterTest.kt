@@ -44,6 +44,18 @@ class CsvCharacterExporterTest {
     }
 
     @Test
+    fun appStorageFileHoldsTheCsv() = runTest {
+        // The Android 8 and 9 path: the file stays in the app and goes out through the FileProvider.
+        val saved = CsvCharacterExporter(context, useDownloads = false).export(rick) as ExportResult.Saved
+        val uri = Uri.parse(saved.uri)
+
+        assertEquals("${context.packageName}.exports", uri.authority)
+        assertEquals("Rick Sanchez.csv", saved.fileName)
+        val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+        assertEquals(CharacterCsv.format(listOf(rick)), text)
+    }
+
+    @Test
     fun secondExportKeepsTheFirstFile() = runTest {
         val first = exporter.export(rick) as ExportResult.Saved
         val second = exporter.export(rick) as ExportResult.Saved

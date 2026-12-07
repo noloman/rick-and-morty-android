@@ -32,8 +32,9 @@ internal class CsvCharacterExporter(
 
     override suspend fun export(character: Character): ExportResult = withContext(ioDispatcher) {
         val fileName = CharacterCsv.fileName(character)
-        val bytes = CharacterCsv.format(listOf(character)).toByteArray()
+        val bytes = CharacterCsv.format(listOf(character)).toByteArray(Charsets.UTF_8)
         try {
+            // useDownloads already says this, but lint only trusts an SDK check it can see here.
             val uri = if (useDownloads && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 saveToDownloads(fileName, bytes)
             } else {

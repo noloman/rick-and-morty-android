@@ -36,6 +36,8 @@ class CharacterDetailViewModel(
 ) : ViewModel() {
     private val error = MutableStateFlow<RefreshError?>(null)
     private val exportResult = MutableStateFlow<ExportResult?>(null)
+    private var refreshJob: Job? = null
+    private var exportJob: Job? = null
 
     val uiState: StateFlow<CharacterDetailUiState> =
         combine(repository.observeCharacter(characterId), error, exportResult, ::CharacterDetailUiState)
@@ -53,8 +55,6 @@ class CharacterDetailViewModel(
         }
     }
 
-    private var refreshJob: Job? = null
-
     /** A second tap while a refresh runs does nothing, so two requests can't race over [error]. */
     private fun refresh() {
         if (refreshJob?.isActive == true) return
@@ -63,8 +63,6 @@ class CharacterDetailViewModel(
             error.value = repository.refreshCharacter(characterId) as? RefreshError
         }
     }
-
-    private var exportJob: Job? = null
 
     /** A second tap while the file is being written does nothing, so one tap makes one file. */
     private fun export() {

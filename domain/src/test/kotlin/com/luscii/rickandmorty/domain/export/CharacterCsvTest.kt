@@ -46,6 +46,18 @@ class CharacterCsvTest {
     }
 
     @Test
+    fun `writes only the header for no characters`() {
+        assertEquals(header, CharacterCsv.format(emptyList()))
+    }
+
+    @Test
+    fun `quotes a value with a carriage return`() {
+        val row = CharacterCsv.format(listOf(rick.copy(species = "Human\rRobot")))
+
+        assertEquals(header + "1,Rick Sanchez,Alive,\"Human\rRobot\",Earth (C-137),51,https://img/1.jpeg\r\n", row)
+    }
+
+    @Test
     fun `names the file after the character`() {
         assertEquals("Rick Sanchez.csv", CharacterCsv.fileName(rick))
     }

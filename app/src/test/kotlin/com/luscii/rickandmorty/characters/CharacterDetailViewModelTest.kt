@@ -147,6 +147,26 @@ class CharacterDetailViewModelTest : KoinTest {
     }
 
     @Test
+    fun `a second failed export is reported again`() = runTest {
+        exporter.result = ExportResult.Failed
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+            viewModel.onAction(CharacterDetailAction.ExportResultShown)
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+
+            viewModel.onAction(CharacterDetailAction.Export)
+            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+        }
+        assertEquals(listOf(rick, rick), exporter.exported)
+    }
+
+    @Test
     fun `export before the character has loaded does nothing`() = runTest {
         repository.refreshResult = RefreshError.Network
         val viewModel = viewModel(characterId = 1)
