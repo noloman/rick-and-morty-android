@@ -40,8 +40,17 @@ class CharacterDetailViewModel(
     private var exportJob: Job? = null
 
     val uiState: StateFlow<CharacterDetailUiState> =
-        combine(repository.observeCharacter(characterId), error, exportResult, ::CharacterDetailUiState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CharacterDetailUiState())
+        combine(
+            repository.observeCharacter(characterId),
+            error,
+            exportResult,
+            ::CharacterDetailUiState,
+        )
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                CharacterDetailUiState(),
+            )
 
     init {
         refresh()

@@ -1,0 +1,23 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_size = 4
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{yml,yaml}]
+indent_size = 2
+
+[*.{kt,kts}]
+# The style Android Studio uses for Kotlin (Google's Android Kotlin style), 100 columns.
+ktlint_code_style = android_studio
+# Composable functions are named like types: EpisodeList, not episodeList.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Keep the trailing commas the code already uses, so adding an argument changes one line.
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# A class with 4 or more parameters keeps one parameter per line, with a trailing comma.
+ktlint_class_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than = 4

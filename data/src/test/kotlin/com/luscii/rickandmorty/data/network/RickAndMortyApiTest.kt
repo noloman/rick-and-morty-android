@@ -98,7 +98,8 @@ class RickAndMortyApiTest {
 
     @Test
     fun `stalled response times out as a network error`() = runTest {
-        val api = createRickAndMortyApi(server.url("/api/").toString(), callTimeout = 200.milliseconds)
+        val api =
+            createRickAndMortyApi(server.url("/api/").toString(), callTimeout = 200.milliseconds)
         server.enqueue(MockResponse.Builder().headersDelay(5, TimeUnit.SECONDS).build())
 
         val error = runCatching { api.getCharacter(id = 1) }.exceptionOrNull()

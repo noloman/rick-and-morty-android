@@ -6,12 +6,12 @@ import com.luscii.rickandmorty.domain.export.CharacterCsv
 import com.luscii.rickandmorty.domain.export.ExportResult
 import com.luscii.rickandmorty.domain.model.Character
 import com.luscii.rickandmorty.domain.model.CharacterStatus
+import java.io.File
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
-import java.io.File
 
 class CsvCharacterExporterTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -39,19 +39,26 @@ class CsvCharacterExporterTest {
         val saved = exporter.export(rick) as ExportResult.Saved
         val uri = Uri.parse(saved.uri).also { savedUris += it }
 
-        val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+        val text = context.contentResolver.openInputStream(uri)!!.use {
+            it.readBytes().decodeToString()
+        }
         assertEquals(CharacterCsv.format(listOf(rick)), text)
     }
 
     @Test
     fun appStorageFileHoldsTheCsv() = runTest {
         // The Android 8 and 9 path: the file stays in the app and goes out through the FileProvider.
-        val saved = CsvCharacterExporter(context, useDownloads = false).export(rick) as ExportResult.Saved
+        val saved = CsvCharacterExporter(
+            context,
+            useDownloads = false,
+        ).export(rick) as ExportResult.Saved
         val uri = Uri.parse(saved.uri)
 
         assertEquals("${context.packageName}.exports", uri.authority)
         assertEquals("Rick Sanchez.csv", saved.fileName)
-        val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+        val text = context.contentResolver.openInputStream(uri)!!.use {
+            it.readBytes().decodeToString()
+        }
         assertEquals(CharacterCsv.format(listOf(rick)), text)
     }
 
@@ -63,7 +70,8 @@ class CsvCharacterExporterTest {
         savedUris += Uri.parse(second.uri)
 
         assertNotEquals(first.uri, second.uri)
-        assertNotEquals(first.fileName, second.fileName) // Android picked "Rick Sanchez (1).csv" or similar.
+        // Android picked "Rick Sanchez (1).csv" or similar.
+        assertNotEquals(first.fileName, second.fileName)
     }
 
     @Test

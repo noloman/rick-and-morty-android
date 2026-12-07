@@ -32,5 +32,8 @@ class FetchAndSaveTest {
         assertTrue(error is CancellationException)
     }
 
-    private suspend fun fetchFailingWith(error: Exception) = fetchAndSave(fetch = { throw error }, save = {})
+    private suspend fun fetchFailingWith(error: Exception) = fetchAndSave(
+        fetch = { throw error },
+        save = {},
+    )
 }

@@ -30,9 +30,14 @@ import org.koin.test.get
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CharacterDetailViewModelTest : KoinTest {
-    private val rick = Character(1, "Rick Sanchez", CharacterStatus.ALIVE, "Human", "Earth (C-137)", "", 51)
-    private val morty = Character(2, "Morty Smith", CharacterStatus.ALIVE, "Human", "unknown", "", 51)
-    private val repository = FakeCharacterRepository().apply { remoteCharacters = listOf(rick, morty) }
+    private val rick =
+        Character(1, "Rick Sanchez", CharacterStatus.ALIVE, "Human", "Earth (C-137)", "", 51)
+    private val morty =
+        Character(2, "Morty Smith", CharacterStatus.ALIVE, "Human", "unknown", "", 51)
+    private val repository = FakeCharacterRepository().apply {
+        remoteCharacters =
+            listOf(rick, morty)
+    }
     private val exporter = FakeCharacterExporter()
 
     @Before
@@ -142,7 +147,10 @@ class CharacterDetailViewModelTest : KoinTest {
             assertEquals(CharacterDetailUiState(rick), awaitItem())
 
             viewModel.onAction(CharacterDetailAction.Export)
-            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+            assertEquals(
+                CharacterDetailUiState(rick, exportResult = ExportResult.Failed),
+                awaitItem(),
+            )
         }
     }
 
@@ -156,12 +164,18 @@ class CharacterDetailViewModelTest : KoinTest {
             assertEquals(CharacterDetailUiState(rick), awaitItem())
 
             viewModel.onAction(CharacterDetailAction.Export)
-            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+            assertEquals(
+                CharacterDetailUiState(rick, exportResult = ExportResult.Failed),
+                awaitItem(),
+            )
             viewModel.onAction(CharacterDetailAction.ExportResultShown)
             assertEquals(CharacterDetailUiState(rick), awaitItem())
 
             viewModel.onAction(CharacterDetailAction.Export)
-            assertEquals(CharacterDetailUiState(rick, exportResult = ExportResult.Failed), awaitItem())
+            assertEquals(
+                CharacterDetailUiState(rick, exportResult = ExportResult.Failed),
+                awaitItem(),
+            )
         }
         assertEquals(listOf(rick, rick), exporter.exported)
     }
@@ -197,5 +211,7 @@ class CharacterDetailViewModelTest : KoinTest {
         assertEquals(listOf(rick), exporter.exported)
     }
 
-    private fun viewModel(characterId: Int) = get<CharacterDetailViewModel> { parametersOf(characterId) }
+    private fun viewModel(characterId: Int) = get<CharacterDetailViewModel> {
+        parametersOf(characterId)
+    }
 }

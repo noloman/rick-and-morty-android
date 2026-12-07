@@ -17,5 +17,9 @@ data class EpisodeDetailUiState(
 class EpisodeDetailViewModel(episodeId: Int, repository: EpisodeRepository) : ViewModel() {
     val uiState: StateFlow<EpisodeDetailUiState> = repository.observeEpisode(episodeId)
         .map { episode -> EpisodeDetailUiState(episode?.toItem(), episode?.characterIds.orEmpty()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EpisodeDetailUiState(isLoading = true))
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            EpisodeDetailUiState(isLoading = true),
+        )
 }

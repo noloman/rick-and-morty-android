@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,16 +57,24 @@ private fun CharacterDetailScreen(
     onBack: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val exportedMessage = uiState.character?.let { stringResource(R.string.character_exported, it.name) }
+    val exportedMessage = uiState.character?.let {
+        stringResource(R.string.character_exported, it.name)
+    }
     val exportFailedMessage = stringResource(R.string.character_export_failed)
+    // The effect outlives a recomposition, so it calls the latest onAction, not the first one.
+    val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(uiState.exportResult) {
         when (val result = uiState.exportResult) {
-            is ExportResult.Saved -> exportedMessage?.let { snackbarHostState.showExported(it, result.uri.toUri(), result.fileName) }
+            is ExportResult.Saved -> exportedMessage?.let {
+                snackbarHostState.showExported(it, result.uri.toUri(), result.fileName)
+            }
+
             ExportResult.Failed -> snackbarHostState.showSnackbar(exportFailedMessage)
+
             null -> return@LaunchedEffect
         }
         // Only now: clearing the result earlier would restart this effect and close the snackbar.
-        onAction(CharacterDetailAction.ExportResultShown)
+        currentOnAction(CharacterDetailAction.ExportResultShown)
     }
     Scaffold(
         snackbarHost = { ExportSnackbarHost(snackbarHostState) },
@@ -74,13 +83,19 @@ private fun CharacterDetailScreen(
                 title = { Text(stringResource(R.string.character_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                        Icon(
+                            painterResource(R.drawable.ic_arrow_back),
+                            stringResource(R.string.back),
+                        )
                     }
                 },
                 actions = {
                     if (uiState.character != null) {
                         IconButton(onClick = { onAction(CharacterDetailAction.Export) }) {
-                            Icon(painterResource(R.drawable.ic_download), stringResource(R.string.character_export))
+                            Icon(
+                                painterResource(R.drawable.ic_download),
+                                stringResource(R.string.character_export),
+                            )
                         }
                     }
                 },
@@ -88,16 +103,27 @@ private fun CharacterDetailScreen(
         },
     ) { innerPadding ->
         when {
-            uiState.character != null -> CharacterDetail(uiState.character, uiState.error, onAction, innerPadding)
+            uiState.character != null -> CharacterDetail(
+                uiState.character,
+                uiState.error,
+                onAction,
+                innerPadding,
+            )
 
             uiState.error != null -> Box(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                RefreshErrorMessage(uiState.error, onRetry = { onAction(CharacterDetailAction.Refresh) })
+                RefreshErrorMessage(
+                    error = uiState.error,
+                    onRetry = { onAction(CharacterDetailAction.Refresh) },
+                )
             }
 
-            else -> Loading(stringResource(R.string.character_loading), Modifier.padding(innerPadding))
+            else -> Loading(
+                stringResource(R.string.character_loading),
+                Modifier.padding(innerPadding),
+            )
         }
     }
 }
@@ -110,7 +136,10 @@ private fun CharacterDetail(
     contentPadding: PaddingValues,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (error != null) {
@@ -163,7 +192,11 @@ private fun CharacterDetailPreview() {
 @Composable
 private fun CharacterDetailErrorPreview() {
     RickAndMortyTheme {
-        CharacterDetailScreen(CharacterDetailUiState(error = RefreshError.Network), onAction = {}, onBack = {})
+        CharacterDetailScreen(
+            CharacterDetailUiState(error = RefreshError.Network),
+            onAction = {},
+            onBack = {},
+        )
     }
 }
 
@@ -171,7 +204,11 @@ private fun CharacterDetailErrorPreview() {
 @Composable
 private fun CharacterDetailNotFoundPreview() {
     RickAndMortyTheme {
-        CharacterDetailScreen(CharacterDetailUiState(error = RefreshError.NotFound), onAction = {}, onBack = {})
+        CharacterDetailScreen(
+            CharacterDetailUiState(error = RefreshError.NotFound),
+            onAction = {},
+            onBack = {},
+        )
     }
 }
 
@@ -188,6 +225,10 @@ private fun CharacterDetailLoadingPreview() {
 private fun CharacterDetailStoredErrorPreview() {
     val rick = Character(1, "Rick Sanchez", CharacterStatus.ALIVE, "Human", "Earth (C-137)", "", 51)
     RickAndMortyTheme {
-        CharacterDetailScreen(CharacterDetailUiState(rick, RefreshError.Network), onAction = {}, onBack = {})
+        CharacterDetailScreen(
+            CharacterDetailUiState(rick, RefreshError.Network),
+            onAction = {},
+            onBack = {},
+        )
     }
 }

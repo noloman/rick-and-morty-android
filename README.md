@@ -24,6 +24,7 @@ You need Android Studio (JDK 21, the version CI uses) and a device or emulator o
 ./gradlew installDebug                 # build and install on a connected device
 ./gradlew assembleDebug test lint      # build, unit tests and lint, same as CI
 ./gradlew connectedDebugAndroidTest    # database, CSV export and worker tests, need a device or emulator
+./gradlew spotlessApply                # format the code with ktlint, Android Studio style
 ```
 
 ## How it's put together

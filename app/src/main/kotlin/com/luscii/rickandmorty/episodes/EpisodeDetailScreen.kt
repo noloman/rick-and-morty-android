@@ -55,7 +55,7 @@ private fun EpisodeDetailScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painterResource(R.drawable.ic_arrow_back),
-                            stringResource(R.string.back)
+                            stringResource(R.string.back),
                         )
                     }
                 },
@@ -130,7 +130,8 @@ private fun EpisodeDetailPreview() {
         EpisodeDetailScreen(
             EpisodeDetailUiState(episode, listOf(1, 2, 35)),
             onCharacterClick = {},
-            onBack = {})
+            onBack = {},
+        )
     }
 }
 

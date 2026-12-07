@@ -37,10 +37,20 @@ internal fun ExportSnackbarHost(hostState: SnackbarHostState) {
                 modifier = Modifier.padding(12.dp),
                 action = {
                     Row {
-                        TextButton(onClick = { data.dismiss(); context.openExport(visuals.uri) }) {
+                        TextButton(
+                            onClick = {
+                                data.dismiss()
+                                context.openExport(visuals.uri)
+                            },
+                        ) {
                             Text(stringResource(R.string.export_open))
                         }
-                        TextButton(onClick = { data.dismiss(); context.shareExport(visuals.uri, visuals.fileName) }) {
+                        TextButton(
+                            onClick = {
+                                data.dismiss()
+                                context.shareExport(visuals.uri, visuals.fileName)
+                            },
+                        ) {
                             Text(stringResource(R.string.export_share))
                         }
                     }
@@ -52,7 +62,8 @@ internal fun ExportSnackbarHost(hostState: SnackbarHostState) {
     }
 }
 
-private class ExportedSnackbar(override val message: String, val uri: Uri, val fileName: String) : SnackbarVisuals {
+private class ExportedSnackbar(override val message: String, val uri: Uri, val fileName: String) :
+    SnackbarVisuals {
     override val actionLabel: String? = null
     override val withDismissAction = false
     override val duration = SnackbarDuration.Long

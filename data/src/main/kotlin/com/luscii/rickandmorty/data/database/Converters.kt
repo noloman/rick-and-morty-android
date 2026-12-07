@@ -14,5 +14,6 @@ internal class Converters {
     fun fromIds(ids: List<Int>): String = ids.joinToString(",")
 
     @TypeConverter
-    fun toIds(ids: String): List<Int> = if (ids.isEmpty()) emptyList() else ids.split(",").map(String::toInt)
+    fun toIds(ids: String): List<Int> =
+        if (ids.isEmpty()) emptyList() else ids.split(",").map(String::toInt)
 }

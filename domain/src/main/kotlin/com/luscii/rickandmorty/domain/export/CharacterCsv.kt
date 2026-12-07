@@ -26,7 +26,8 @@ object CharacterCsv {
             .joinToString("")
             .take(MAX_NAME_LENGTH)
             .trimEnd()
-        val name = if (safeName.any { it.isLetterOrDigit() }) safeName else "character-${character.id}"
+        val hasLetterOrDigit = safeName.any { it.isLetterOrDigit() }
+        val name = if (hasLetterOrDigit) safeName else "character-${character.id}"
         return "$name.csv"
     }
 
@@ -57,7 +58,7 @@ object CharacterCsv {
     // A value with a comma, a quote or a line break goes inside quotes, and its own quotes are doubled:
     // Rick "the Smart" -> "Rick ""the Smart"""
     private fun escape(value: String): String {
-        val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
+        val needsQuotes = value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }
         if (!needsQuotes) return value
         return "\"" + value.replace("\"", "\"\"") + "\""
     }
