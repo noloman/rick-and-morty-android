@@ -11,8 +11,26 @@
         <item quantity="other">That\'s all %d episodes</item>
     </plurals>
 
+    <string name="episode_not_found">Episode not found</string>
+    <string name="episode_characters">Characters</string>
+    <string name="episode_no_characters">No characters listed for this episode.</string>
+    <string name="episode_character">Character %d</string>
+
+    <string name="character_title">Character</string>
+    <string name="character_loading">Loading character</string>
+    <string name="character_status">Status</string>
+    <string name="character_status_alive">Alive</string>
+    <string name="character_status_dead">Dead</string>
+    <string name="character_status_unknown">Unknown</string>
+    <string name="character_species">Species</string>
+    <string name="character_origin">Origin</string>
+    <string name="character_episode_count">Number of episodes</string>
+
+    <string name="back">Back</string>
+
     <string name="refresh_error_network">Can\'t reach the server. Check your connection and try again.</string>
     <string name="refresh_error_server">The server has a problem. Try again later.</string>
+    <string name="refresh_error_not_found">This no longer exists on the server.</string>
     <string name="refresh_error_unknown">Something went wrong. Try again.</string>
     <string name="retry">Retry</string>
 </resources>

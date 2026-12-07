@@ -1,7 +1,6 @@
 package com.luscii.rickandmorty.data.network
 
-import com.luscii.rickandmorty.domain.model.Character
-import com.luscii.rickandmorty.domain.model.CharacterStatus
+import com.luscii.rickandmorty.data.database.CharacterEntity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -21,31 +20,16 @@ class CharacterDtoTest {
 
     @Test
     fun `maps every field`() {
-        val expected = Character(
+        val expected = CharacterEntity(
             id = 1,
             name = "Rick Sanchez",
-            status = CharacterStatus.ALIVE,
+            status = "Alive",
             species = "Human",
             originName = "Earth (C-137)",
             imageUrl = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
             episodeCount = 2,
         )
 
-        assertEquals(expected, dto.toDomain())
+        assertEquals(expected, dto.toEntity())
     }
-
-    @Test
-    fun `maps status regardless of case`() {
-        assertEquals(CharacterStatus.DEAD, statusOf("Dead"))
-        assertEquals(CharacterStatus.ALIVE, statusOf("ALIVE"))
-        assertEquals(CharacterStatus.UNKNOWN, statusOf("unknown"))
-    }
-
-    @Test
-    fun `unexpected status becomes unknown`() {
-        assertEquals(CharacterStatus.UNKNOWN, statusOf("Zombie"))
-        assertEquals(CharacterStatus.UNKNOWN, statusOf(""))
-    }
-
-    private fun statusOf(status: String) = dto.copy(status = status).toDomain().status
 }

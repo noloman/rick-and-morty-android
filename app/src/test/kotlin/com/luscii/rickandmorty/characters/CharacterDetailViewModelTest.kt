@@ -1,0 +1,109 @@
+package com.luscii.rickandmorty.characters
+
+import app.cash.turbine.test
+import com.luscii.rickandmorty.domain.model.Character
+import com.luscii.rickandmorty.domain.model.CharacterStatus
+import com.luscii.rickandmorty.domain.model.RefreshError
+import com.luscii.rickandmorty.domain.model.RefreshResult
+import com.luscii.rickandmorty.domain.repository.CharacterRepository
+import com.luscii.rickandmorty.domain.repository.FakeCharacterRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.core.parameter.parametersOf
+import org.koin.dsl.module
+import org.koin.test.KoinTest
+import org.koin.test.get
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CharacterDetailViewModelTest : KoinTest {
+    private val rick = Character(1, "Rick Sanchez", CharacterStatus.ALIVE, "Human", "Earth (C-137)", "", 51)
+    private val morty = Character(2, "Morty Smith", CharacterStatus.ALIVE, "Human", "unknown", "", 51)
+    private val repository = FakeCharacterRepository().apply { remoteCharacters = listOf(rick, morty) }
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(StandardTestDispatcher())
+        startKoin {
+            modules(charactersModule, module { single<CharacterRepository> { repository } })
+        }
+    }
+
+    @After
+    fun tearDown() {
+        stopKoin()
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `loads the chosen character`() = runTest {
+        viewModel(characterId = 2).uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(morty), awaitItem())
+        }
+    }
+
+    @Test
+    fun `retry after an error loads the character`() = runTest {
+        repository.refreshResult = RefreshError.Network
+        val viewModel = viewModel(characterId = 1)
+
+        viewModel.uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(error = RefreshError.Network), awaitItem())
+
+            repository.refreshResult = RefreshResult.Success
+            viewModel.onAction(CharacterDetailAction.Refresh)
+
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+        }
+    }
+
+    @Test
+    fun `failed refresh keeps showing the stored character`() = runTest {
+        repository.refreshCharacter(1)
+        repository.refreshResult = RefreshError.Server
+
+        viewModel(characterId = 1).uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(rick), awaitItem())
+            assertEquals(CharacterDetailUiState(rick, RefreshError.Server), awaitItem())
+        }
+    }
+
+    @Test
+    fun `shows not found for a character the server does not know`() = runTest {
+        repository.refreshResult = RefreshError.NotFound
+
+        viewModel(characterId = 99).uiState.test {
+            assertEquals(CharacterDetailUiState(), awaitItem())
+            assertEquals(CharacterDetailUiState(error = RefreshError.NotFound), awaitItem())
+        }
+    }
+
+    @Test
+    fun `a second retry while one runs sends no extra request`() = runTest {
+        repository.refreshResult = RefreshError.Network
+        val viewModel = viewModel(characterId = 1)
+        advanceUntilIdle()
+
+        viewModel.onAction(CharacterDetailAction.Refresh)
+        viewModel.onAction(CharacterDetailAction.Refresh)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.refreshCount)
+    }
+
+    private fun viewModel(characterId: Int) = get<CharacterDetailViewModel> { parametersOf(characterId) }
+}

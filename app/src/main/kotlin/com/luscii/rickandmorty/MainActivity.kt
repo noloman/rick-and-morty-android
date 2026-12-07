@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.luscii.rickandmorty.characters.charactersEntries
 import com.luscii.rickandmorty.episodes.EpisodeListKey
 import com.luscii.rickandmorty.episodes.episodesEntries
 import com.luscii.rickandmorty.ui.theme.RickAndMortyTheme
@@ -26,7 +27,10 @@ class MainActivity : ComponentActivity() {
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),
                     ),
-                    entryProvider = entryProvider { episodesEntries() },
+                    entryProvider = entryProvider {
+                        episodesEntries(backStack)
+                        charactersEntries(backStack)
+                    },
                 )
             }
         }

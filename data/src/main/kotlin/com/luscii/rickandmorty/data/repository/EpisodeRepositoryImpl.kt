@@ -9,6 +9,7 @@ import com.luscii.rickandmorty.data.database.toDomain
 import com.luscii.rickandmorty.data.network.RickAndMortyApi
 import com.luscii.rickandmorty.data.network.toEntity
 import com.luscii.rickandmorty.domain.model.Episode
+import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.model.RefreshResult
 import com.luscii.rickandmorty.domain.repository.EpisodeRepository
 import java.time.Instant
@@ -46,6 +47,9 @@ internal class EpisodeRepositoryImpl(
                 episodeDao.replaceAll(episodes.map { it.toEntity() })
                 preferences.edit { it[LAST_REFRESHED] = Instant.now().toEpochMilli() }
             },
-        )
+        ).let {
+            // The list always exists, so a 404 here is a server problem that Retry may fix.
+            if (it == RefreshError.NotFound) RefreshError.Server else it
+        }
     }
 }
