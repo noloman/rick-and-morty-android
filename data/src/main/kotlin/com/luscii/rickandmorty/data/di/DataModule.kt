@@ -38,7 +38,7 @@ val dataModule = module {
             produceFile = { androidContext().preferencesDataStoreFile("refresh") },
         )
     }
-    single<EpisodeRepository> { EpisodeRepositoryImpl(get(), get(), get()) }
+    single<EpisodeRepository> { EpisodeRepositoryImpl(get(), get(), get(), get()) }
     single<CharacterRepository> { CharacterRepositoryImpl(get(), get()) }
     single<CharacterExporter> { CsvCharacterExporter(androidContext()) }
 }

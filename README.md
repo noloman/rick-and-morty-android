@@ -14,7 +14,8 @@ The first pull requests set up the models, network and storage. From the episode
 - [x] Characters you've opened are stored too, so their details still show offline (the picture only if the image cache still has it)
 - [x] Export a character's details to a CSV file, then open or share it
 - [x] The episode list also refreshes in the background, about every 12 hours
-- [ ] Pull to refresh and a "last refreshed" time
+- [x] The list says when it was last updated, like "Updated 5 minutes ago"
+- [ ] Pull to refresh
 
 ## Running it
 
@@ -45,11 +46,13 @@ Export writes one CSV file per character (RFC 4180: a header row, quotes only wh
 
 The episode list also refreshes in the background with WorkManager, about every 12 hours, and only when there's a connection and the battery isn't low. Episodes rarely change, so twice a day is plenty, and it saves the battery. It's enqueued on every app start as unique periodic work with `UPDATE`, so opening the app again doesn't reset the timer, and a later version that changes the interval or the conditions still reaches phones that already have the app. The first run happens straight away once there's a connection, not 12 hours later. The worker calls the same repository `refresh()` as the screen, so a background and a manual refresh can't run at the same time: they share one lock, and the second one waits for the first to finish. A `Network` or `Server` error returns `retry()`, so WorkManager tries again later with backoff; `Unknown` returns `failure()`, and the next 12-hour run happens anyway. (`NotFound` can't reach the worker: the repository already turns it into `Server`.) The worker gets its repository from Koin through Koin's WorkManager factory, which is why the manifest turns off WorkManager's default start-up.
 
+The first line of the list says when the episodes were last updated, like "Updated 5 minutes ago". It reads the refresh time the repository already keeps in DataStore, so it also moves on after a background refresh. While the screen is open, the ViewModel reads the clock once a minute. The app has one `Clock`, injected into both the repository that stores the time and the ViewModel that reads it, so the two can't disagree. In the tests that clock follows the coroutine test's virtual time, so waiting a minute in a test also moves the clock a minute. Turning two times into "5 minutes ago" is a plain function with no Android in it, so it's tested on the JVM. I didn't use `DateUtils` for this, because it needs Android, and so a device or Robolectric to test. Before the first successful refresh there's no line at all.
+
 Navigation uses Navigation 3. Dependency injection is Koin.
 
 ## Tests
 
-Unit tests run on the JVM and cover the ViewModels for the episode list, episode detail and character detail, both repositories, the API parsing, the mapping into Room, the error mapping and the date formatting. I use hand-written fakes instead of a mocking library, and Turbine for flows. The API test uses OkHttp's MockWebServer, which is a real local server.
+Unit tests run on the JVM and cover the ViewModels for the episode list, episode detail and character detail, both repositories, the API parsing, the mapping into Room, the error mapping, the date formatting and the "updated … ago" wording. I use hand-written fakes instead of a mocking library, and Turbine for flows. The API test uses OkHttp's MockWebServer, which is a real local server.
 
 The Room tests run on a device or emulator against an in-memory database. The background refresh worker is tested on a device too: it's built through Koin's WorkManager factory with a fake repository, and returns success, retry or failure for each refresh result. I run those locally and keep them out of CI, so CI stays fast and doesn't burn emulator minutes. CI (GitHub Actions) checks the formatting, builds, and runs the unit tests and lint on every pull request and every push to `main`.
 

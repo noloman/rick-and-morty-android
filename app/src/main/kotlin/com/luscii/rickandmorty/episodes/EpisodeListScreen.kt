@@ -62,6 +62,7 @@ private fun EpisodeListScreen(
         when {
             uiState.episodes.isNotEmpty() -> EpisodeList(
                 uiState.episodes,
+                uiState.refreshedAgo,
                 onEpisodeClick,
                 innerPadding,
             )
@@ -91,10 +92,21 @@ private fun EpisodeListScreen(
 @Composable
 private fun EpisodeList(
     episodes: List<EpisodeItem>,
+    refreshedAgo: RefreshedAgo?,
     onEpisodeClick: (Int) -> Unit,
     contentPadding: PaddingValues,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        if (refreshedAgo != null) {
+            item {
+                Text(
+                    text = refreshedAgoText(refreshedAgo),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         items(episodes, key = { it.id }) { episode ->
             EpisodeRow(episode, onClick = { onEpisodeClick(episode.id) })
             HorizontalDivider()
@@ -109,6 +121,32 @@ private fun EpisodeList(
             )
         }
     }
+}
+
+@Composable
+private fun refreshedAgoText(refreshedAgo: RefreshedAgo): String = when (refreshedAgo) {
+    RefreshedAgo.JustNow -> stringResource(R.string.episodes_updated_just_now)
+
+    is RefreshedAgo.Minutes ->
+        pluralStringResource(
+            R.plurals.episodes_updated_minutes_ago,
+            refreshedAgo.count,
+            refreshedAgo.count,
+        )
+
+    is RefreshedAgo.Hours ->
+        pluralStringResource(
+            R.plurals.episodes_updated_hours_ago,
+            refreshedAgo.count,
+            refreshedAgo.count,
+        )
+
+    is RefreshedAgo.Days ->
+        pluralStringResource(
+            R.plurals.episodes_updated_days_ago,
+            refreshedAgo.count,
+            refreshedAgo.count,
+        )
 }
 
 @Composable
@@ -132,7 +170,11 @@ private fun EpisodeListPreview() {
         EpisodeItem(2, "Lawnmower Dog", "09/12/2013", "S01E02"),
     )
     RickAndMortyTheme {
-        EpisodeListScreen(EpisodeListUiState(episodes), onAction = {}, onEpisodeClick = {})
+        EpisodeListScreen(
+            EpisodeListUiState(episodes, refreshedAgo = RefreshedAgo.Minutes(5)),
+            onAction = {},
+            onEpisodeClick = {},
+        )
     }
 }
 
@@ -156,7 +198,11 @@ private fun EpisodeListStoredErrorPreview() {
     val episodes = listOf(EpisodeItem(1, "Pilot", "02/12/2013", "S01E01"))
     RickAndMortyTheme {
         EpisodeListScreen(
-            EpisodeListUiState(episodes, error = RefreshError.Network),
+            EpisodeListUiState(
+                episodes,
+                error = RefreshError.Network,
+                refreshedAgo = RefreshedAgo.Days(2),
+            ),
             onAction = {},
             onEpisodeClick = {},
         )

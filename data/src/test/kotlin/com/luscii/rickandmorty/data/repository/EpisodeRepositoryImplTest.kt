@@ -7,9 +7,11 @@ import com.luscii.rickandmorty.domain.model.Episode
 import com.luscii.rickandmorty.domain.model.RefreshError
 import com.luscii.rickandmorty.domain.model.RefreshResult
 import java.io.IOException
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import java.time.ZoneOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
@@ -18,7 +20,6 @@ import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
@@ -26,7 +27,13 @@ import retrofit2.Response
 class EpisodeRepositoryImplTest {
     private val api = FakeRickAndMortyApi()
     private val preferences = FakePreferences()
-    private val repository = EpisodeRepositoryImpl(api, FakeEpisodeDao(), preferences)
+    private val dao = FakeEpisodeDao()
+    private val refreshTime = Instant.parse("2026-12-07T12:00:00Z")
+    private val repository = repository(at = refreshTime)
+
+    // Every repository shares the same fakes, so one made later sees what an earlier one stored.
+    private fun repository(at: Instant) =
+        EpisodeRepositoryImpl(api, dao, preferences, Clock.fixed(at, ZoneOffset.UTC))
 
     @Test
     fun `refresh stores the episodes of every page`() = runTest {
@@ -48,25 +55,25 @@ class EpisodeRepositoryImplTest {
         api.episodes = { EpisodePageDto(PageInfoDto(pages = 1), listOf(episode(id = 1))) }
 
         assertNull(repository.observeLastRefreshed().first())
-        val before = Instant.now().truncatedTo(ChronoUnit.MILLIS)
         repository.refresh()
-        assertTrue(repository.observeLastRefreshed().first()!! in before..Instant.now())
+        assertEquals(refreshTime, repository.observeLastRefreshed().first())
     }
 
     @Test
     fun `failure on a later page keeps the stored episodes and time`() = runTest {
         api.episodes = { EpisodePageDto(PageInfoDto(pages = 1), listOf(episode(id = 1))) }
         repository.refresh()
-        val lastRefreshed = repository.observeLastRefreshed().first()
 
         api.episodes = { page ->
             if (page == 2) throw IOException()
             EpisodePageDto(PageInfoDto(pages = 2), listOf(episode(id = 9)))
         }
+        // An hour later, so a time stored by the failed refresh would show.
+        val anHourLater = repository(at = refreshTime + Duration.ofHours(1))
 
-        assertEquals(RefreshError.Network, repository.refresh())
-        assertEquals(listOf(1), repository.observeEpisodes().first().map { it.id })
-        assertEquals(lastRefreshed, repository.observeLastRefreshed().first())
+        assertEquals(RefreshError.Network, anHourLater.refresh())
+        assertEquals(listOf(1), anHourLater.observeEpisodes().first().map { it.id })
+        assertEquals(refreshTime, anHourLater.observeLastRefreshed().first())
     }
 
     @Test
