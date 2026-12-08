@@ -53,6 +53,27 @@ class EpisodeListScreenTest {
     }
 
     @Test
+    fun aRefreshUnderAMinuteAgoSaysJustNow() {
+        show(EpisodeListUiState(listOf(pilot), refreshedAgo = RefreshedAgo.JustNow))
+
+        composeRule.onNodeWithText("Updated just now").assertIsDisplayed()
+    }
+
+    @Test
+    fun aRefreshHoursAgoSaysHowManyHours() {
+        show(EpisodeListUiState(listOf(pilot), refreshedAgo = RefreshedAgo.Hours(3)))
+
+        composeRule.onNodeWithText("Updated 3 hours ago").assertIsDisplayed()
+    }
+
+    @Test
+    fun aRefreshOneDayAgoSaysOneDay() {
+        show(EpisodeListUiState(listOf(pilot), refreshedAgo = RefreshedAgo.Days(1)))
+
+        composeRule.onNodeWithText("Updated 1 day ago").assertIsDisplayed()
+    }
+
+    @Test
     fun theRefreshButtonAsksForARefresh() {
         show(EpisodeListUiState(listOf(pilot)))
 
@@ -70,6 +91,38 @@ class EpisodeListScreenTest {
         composeRule.onNodeWithText("Retry").performClick()
 
         assertEquals(listOf(EpisodeListAction.Refresh), actions)
+    }
+
+    @Test
+    fun anErrorKeepsTheStoredEpisodesAndRetryInTheBottomBarRefreshes() {
+        show(EpisodeListUiState(listOf(pilot), error = RefreshError.Network))
+
+        composeRule.onNodeWithText("Pilot").assertIsDisplayed()
+        composeRule.onNodeWithText("Can't reach the server. Check your connection and try again.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Retry").performClick()
+
+        assertEquals(listOf(EpisodeListAction.Refresh), actions)
+    }
+
+    @Test
+    fun noEpisodesAndNoErrorSaysThereAreNone() {
+        show(EpisodeListUiState())
+
+        composeRule.onNodeWithText("No episodes found").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Refresh episodes").assertDoesNotExist()
+    }
+
+    @Test
+    fun theFirstLoadShowsASpinnerAfter300Milliseconds() {
+        composeRule.mainClock.autoAdvance = false
+        show(EpisodeListUiState(isLoading = true))
+
+        // The spinner only appears after 300 ms, so fast loads don't flash it.
+        composeRule.mainClock.advanceTimeBy(250)
+        composeRule.onNodeWithContentDescription("Loading episodes").assertDoesNotExist()
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNodeWithContentDescription("Loading episodes").assertIsDisplayed()
     }
 
     @Test
