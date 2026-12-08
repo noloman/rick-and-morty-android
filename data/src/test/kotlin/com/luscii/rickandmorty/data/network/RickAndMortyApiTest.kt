@@ -79,6 +79,50 @@ class RickAndMortyApiTest {
     }
 
     @Test
+    fun `episode with a null or missing air date still decodes`() = runTest {
+        server.enqueue(
+            MockResponse(
+                body = """
+                {"info": {"pages": 1}, "results": [
+                  {"id": 1, "name": "Pilot", "air_date": null, "episode": "S01E01", "characters": []},
+                  {"id": 2, "name": "Lawnmower Dog", "episode": "S01E02", "characters": []}
+                ]}
+                """,
+            ),
+        )
+
+        val page = api.getEpisodes(page = 1)
+
+        assertEquals(listOf(null, null), page.results.map { it.airDate })
+    }
+
+    @Test
+    fun `character with null or missing details gets the API's own unknown`() = runTest {
+        server.enqueue(
+            MockResponse(
+                body = """
+                {"id": 1, "name": "Rick Sanchez", "status": null, "image": null, "episode": []}
+                """,
+            ),
+        )
+
+        val character = api.getCharacter(id = 1)
+
+        assertEquals(
+            CharacterDto(
+                id = 1,
+                name = "Rick Sanchez",
+                status = "unknown",
+                species = "unknown",
+                origin = OriginDto(name = "unknown"),
+                imageUrl = "",
+                episodeUrls = emptyList(),
+            ),
+            character,
+        )
+    }
+
+    @Test
     fun `server error is thrown`() = runTest {
         server.enqueue(MockResponse(code = 500))
 

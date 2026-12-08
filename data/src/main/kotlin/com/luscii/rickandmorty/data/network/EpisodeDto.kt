@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 internal data class EpisodeDto(
     @SerialName("id") val id: Int,
     @SerialName("name") val name: String,
-    @SerialName("air_date") val airDate: String,
+    @SerialName("air_date") val airDate: String? = null,
     @SerialName("episode") val code: String,
     @SerialName("characters") val characterUrls: List<String>,
 )
@@ -22,7 +22,7 @@ internal data class EpisodeDto(
 internal fun EpisodeDto.toEntity() = EpisodeEntity(
     id = id,
     name = name,
-    airDate = parseAirDate(airDate),
+    airDate = airDate?.let(::parseAirDate),
     code = code,
     characterIds = characterUrls.mapNotNull(::parseCharacterId),
 )
