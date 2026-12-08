@@ -42,7 +42,7 @@ fun EpisodeDetailScreen(
 }
 
 @Composable
-private fun EpisodeDetailScreen(
+internal fun EpisodeDetailScreen(
     uiState: EpisodeDetailUiState,
     onCharacterClick: (Int) -> Unit,
     onBack: () -> Unit,

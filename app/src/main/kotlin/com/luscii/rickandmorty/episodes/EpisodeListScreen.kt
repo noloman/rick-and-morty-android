@@ -49,7 +49,7 @@ fun EpisodeListScreen(
 }
 
 @Composable
-private fun EpisodeListScreen(
+internal fun EpisodeListScreen(
     uiState: EpisodeListUiState,
     onAction: (EpisodeListAction) -> Unit,
     onEpisodeClick: (Int) -> Unit,

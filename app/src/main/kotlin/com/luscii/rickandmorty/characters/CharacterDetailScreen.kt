@@ -51,7 +51,7 @@ fun CharacterDetailScreen(onBack: () -> Unit, viewModel: CharacterDetailViewMode
 }
 
 @Composable
-private fun CharacterDetailScreen(
+internal fun CharacterDetailScreen(
     uiState: CharacterDetailUiState,
     onAction: (CharacterDetailAction) -> Unit,
     onBack: () -> Unit,
