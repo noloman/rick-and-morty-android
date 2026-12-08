@@ -1,6 +1,14 @@
 package com.luscii.rickandmorty.data.export
 
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.ContextWrapper
+import android.content.pm.ProviderInfo
+import android.database.Cursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import android.test.mock.MockContentResolver
 import androidx.test.platform.app.InstrumentationRegistry
 import com.luscii.rickandmorty.domain.export.CharacterCsv
 import com.luscii.rickandmorty.domain.export.ExportResult
@@ -17,6 +25,7 @@ class CsvCharacterExporterTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val exporter = CsvCharacterExporter(context)
     private val savedUris = mutableListOf<Uri>()
+    private val fakeFile get() = File(context.cacheDir, "fake-download.csv")
 
     private val rick = Character(
         id = 1,
@@ -32,6 +41,7 @@ class CsvCharacterExporterTest {
     fun tearDown() {
         savedUris.forEach { context.contentResolver.delete(it, null, null) }
         File(context.filesDir, "exports").deleteRecursively()
+        fakeFile.delete()
     }
 
     @Test
@@ -84,5 +94,77 @@ class CsvCharacterExporterTest {
         val result = CsvCharacterExporter(context, useDownloads = false).export(rick)
 
         assertEquals(ExportResult.Failed, result)
+    }
+
+    @Test
+    fun downloadsErrorOtherThanIoReturnsFailedAndRemovesThePendingFile() = runTest {
+        val downloads = FakeDownloads(fakeFile, failPublish = true)
+
+        val result = exporterWith(downloads).export(rick)
+
+        assertEquals(ExportResult.Failed, result)
+        assertEquals(listOf(FakeDownloads.ROW), downloads.deleted)
+    }
+
+    @Test
+    fun failedNameLookupStillReturnsSavedWithTheRequestedName() = runTest {
+        val downloads = FakeDownloads(fakeFile, failNameLookup = true)
+
+        val result = exporterWith(downloads).export(rick)
+
+        assertEquals(ExportResult.Saved(FakeDownloads.ROW.toString(), "Rick Sanchez.csv"), result)
+        assertEquals(emptyList<Uri>(), downloads.deleted)
+    }
+
+    private fun exporterWith(downloads: FakeDownloads): CsvCharacterExporter {
+        downloads.attachInfo(context, ProviderInfo().apply { authority = MediaStore.AUTHORITY })
+        val resolver = MockContentResolver().apply { addProvider(MediaStore.AUTHORITY, downloads) }
+        val fakeContext = object : ContextWrapper(context) {
+            override fun getContentResolver() = resolver
+        }
+        return CsvCharacterExporter(fakeContext, useDownloads = true)
+    }
+
+    /** Takes the file, and throws a non-IO error, as MediaStore may, at the step a test picks. */
+    private class FakeDownloads(
+        private val file: File,
+        private val failPublish: Boolean = false,
+        private val failNameLookup: Boolean = false,
+    ) : ContentProvider() {
+        val deleted = mutableListOf<Uri>()
+
+        override fun onCreate() = true
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri = ROW
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            args: Array<String>?,
+        ): Int = if (failPublish) throw IllegalStateException("MediaStore is unavailable") else 1
+
+        override fun delete(uri: Uri, selection: String?, args: Array<String>?): Int {
+            deleted += uri
+            return 1
+        }
+
+        override fun query(
+            uri: Uri,
+            projection: Array<String>?,
+            selection: String?,
+            args: Array<String>?,
+            sortOrder: String?,
+        ): Cursor? =
+            if (failNameLookup) throw IllegalStateException("MediaStore is unavailable") else null
+
+        override fun getType(uri: Uri): String? = null
+
+        companion object {
+            val ROW: Uri = Uri.parse("content://media/external/downloads/1")
+        }
     }
 }

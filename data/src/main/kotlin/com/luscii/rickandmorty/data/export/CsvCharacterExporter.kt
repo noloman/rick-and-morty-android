@@ -14,6 +14,7 @@ import com.luscii.rickandmorty.domain.export.ExportResult
 import com.luscii.rickandmorty.domain.model.Character
 import java.io.File
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,6 +45,13 @@ internal class CsvCharacterExporter(
             ExportResult.Saved(uri.toString(), displayName(uri) ?: fileName)
         } catch (_: IOException) {
             ExportResult.Failed
+        } catch (_: SecurityException) {
+            ExportResult.Failed
+        } catch (_: IllegalArgumentException) {
+            ExportResult.Failed
+        } catch (e: IllegalStateException) {
+            if (e is CancellationException) throw e
+            ExportResult.Failed
         }
     }
 
@@ -57,10 +65,11 @@ internal class CsvCharacterExporter(
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: throw IOException("Downloads refused the file")
+        var published = false
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("No stream for $uri")
             stream.use { it.write(bytes) }
-            val published = resolver.update(
+            val updated = resolver.update(
                 uri,
                 ContentValues().apply {
                     put(MediaStore.Downloads.IS_PENDING, 0)
@@ -68,10 +77,11 @@ internal class CsvCharacterExporter(
                 null,
                 null,
             )
-            if (published == 0) throw IOException("Downloads didn't make $uri visible")
-        } catch (e: IOException) {
-            resolver.delete(uri, null, null) // Don't leave a hidden, half-made file behind.
-            throw e
+            if (updated == 0) throw IOException("Downloads didn't make $uri visible")
+            published = true
+        } finally {
+            // Whatever went wrong, don't leave a hidden, half-made file behind.
+            if (!published) resolver.delete(uri, null, null)
         }
         return uri
     }
@@ -83,13 +93,23 @@ internal class CsvCharacterExporter(
         return FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
     }
 
-    private fun displayName(uri: Uri): String? = context.contentResolver.query(
-        uri,
-        arrayOf(OpenableColumns.DISPLAY_NAME),
-        null,
-        null,
-        null,
-    )?.use { cursor ->
-        if (cursor.moveToFirst()) cursor.getString(0) else null
+    // The file is already saved, so a failed lookup only costs the exact name: null, and the caller falls back.
+    private fun displayName(uri: Uri): String? = try {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }?.takeIf { it.isNotBlank() }
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (e: IllegalStateException) {
+        if (e is CancellationException) throw e
+        null
     }
 }
