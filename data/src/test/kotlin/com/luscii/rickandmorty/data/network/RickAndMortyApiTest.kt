@@ -123,6 +123,22 @@ class RickAndMortyApiTest {
     }
 
     @Test
+    fun `character with a null origin or origin name gets the API's own unknown`() = runTest {
+        server.enqueue(
+            MockResponse(body = """{"id": 1, "name": "Rick", "origin": null, "episode": []}"""),
+        )
+        server.enqueue(
+            MockResponse(
+                body = """{"id": 2, "name": "Morty", "origin": {"name": null}, "episode": []}""",
+            ),
+        )
+
+        val origins = listOf(api.getCharacter(id = 1).origin, api.getCharacter(id = 2).origin)
+
+        assertEquals(listOf(OriginDto(name = "unknown"), OriginDto(name = "unknown")), origins)
+    }
+
+    @Test
     fun `server error is thrown`() = runTest {
         server.enqueue(MockResponse(code = 500))
 
