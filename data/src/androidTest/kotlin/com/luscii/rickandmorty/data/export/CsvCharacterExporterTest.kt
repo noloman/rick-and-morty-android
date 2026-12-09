@@ -107,6 +107,17 @@ class CsvCharacterExporterTest {
     }
 
     @Test
+    fun failedCleanupDoesNotHideTheFirstError() = runTest {
+        // The publish fails, then removing the pending file fails too: the publish error still decides the result.
+        val downloads = FakeDownloads(fakeFile, failPublish = true, failDelete = true)
+
+        val result = exporterWith(downloads).export(rick)
+
+        assertEquals(ExportResult.Failed, result)
+        assertEquals(listOf(FakeDownloads.ROW), downloads.deleted)
+    }
+
+    @Test
     fun failedNameLookupStillReturnsSavedWithTheRequestedName() = runTest {
         val downloads = FakeDownloads(fakeFile, failNameLookup = true)
 
@@ -130,6 +141,7 @@ class CsvCharacterExporterTest {
         private val file: File,
         private val failPublish: Boolean = false,
         private val failNameLookup: Boolean = false,
+        private val failDelete: Boolean = false,
     ) : ContentProvider() {
         val deleted = mutableListOf<Uri>()
 
@@ -149,6 +161,7 @@ class CsvCharacterExporterTest {
 
         override fun delete(uri: Uri, selection: String?, args: Array<String>?): Int {
             deleted += uri
+            if (failDelete) throw UnsupportedOperationException("Can't delete $uri")
             return 1
         }
 

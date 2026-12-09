@@ -65,7 +65,6 @@ internal class CsvCharacterExporter(
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: throw IOException("Downloads refused the file")
-        var published = false
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("No stream for $uri")
             stream.use { it.write(bytes) }
@@ -78,10 +77,15 @@ internal class CsvCharacterExporter(
                 null,
             )
             if (updated == 0) throw IOException("Downloads didn't make $uri visible")
-            published = true
-        } finally {
-            // Whatever went wrong, don't leave a hidden, half-made file behind.
-            if (!published) resolver.delete(uri, null, null)
+        } catch (e: Exception) {
+            // Whatever went wrong, don't leave a hidden, half-made file behind. If that cleanup fails too, the
+            // first error is still the one that comes out, with the cleanup failure attached to it.
+            try {
+                resolver.delete(uri, null, null)
+            } catch (cleanup: Exception) {
+                e.addSuppressed(cleanup)
+            }
+            throw e
         }
         return uri
     }
