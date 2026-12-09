@@ -35,6 +35,7 @@ class EpisodeDtoTest {
     fun `unexpected air date becomes null`() {
         assertNull(dto.copy(airDate = "2013-12-02").toEntity().airDate)
         assertNull(dto.copy(airDate = "").toEntity().airDate)
+        assertNull(dto.copy(airDate = null).toEntity().airDate)
     }
 
     @Test

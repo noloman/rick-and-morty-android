@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. The episode cache and its refresh time can be downloaded again, so they stay out of backups. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="rick_and_morty.db" />
+        <exclude domain="database" path="rick_and_morty.db-shm" />
+        <exclude domain="database" path="rick_and_morty.db-wal" />
+        <exclude domain="file" path="datastore/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="rick_and_morty.db" />
+        <exclude domain="database" path="rick_and_morty.db-shm" />
+        <exclude domain="database" path="rick_and_morty.db-wal" />
+        <exclude domain="file" path="datastore/" />
+    </device-transfer>
+</data-extraction-rules>

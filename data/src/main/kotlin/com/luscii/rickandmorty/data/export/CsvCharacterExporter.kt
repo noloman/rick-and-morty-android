@@ -14,6 +14,7 @@ import com.luscii.rickandmorty.domain.export.ExportResult
 import com.luscii.rickandmorty.domain.model.Character
 import java.io.File
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,7 +43,16 @@ internal class CsvCharacterExporter(
             }
             // Downloads renames a second copy to "Rick Sanchez (1).csv", so ask for the name it really got.
             ExportResult.Saved(uri.toString(), displayName(uri) ?: fileName)
+        } catch (e: CancellationException) {
+            // A cancellation is an IllegalStateException too, so it has to go out before the catches below.
+            throw e
         } catch (_: IOException) {
+            ExportResult.Failed
+        } catch (_: SecurityException) {
+            ExportResult.Failed
+        } catch (_: IllegalArgumentException) {
+            ExportResult.Failed
+        } catch (_: IllegalStateException) {
             ExportResult.Failed
         }
     }
@@ -60,7 +70,7 @@ internal class CsvCharacterExporter(
         try {
             val stream = resolver.openOutputStream(uri) ?: throw IOException("No stream for $uri")
             stream.use { it.write(bytes) }
-            val published = resolver.update(
+            val updated = resolver.update(
                 uri,
                 ContentValues().apply {
                     put(MediaStore.Downloads.IS_PENDING, 0)
@@ -68,9 +78,15 @@ internal class CsvCharacterExporter(
                 null,
                 null,
             )
-            if (published == 0) throw IOException("Downloads didn't make $uri visible")
-        } catch (e: IOException) {
-            resolver.delete(uri, null, null) // Don't leave a hidden, half-made file behind.
+            if (updated == 0) throw IOException("Downloads didn't make $uri visible")
+        } catch (e: Exception) {
+            // Whatever went wrong, don't leave a hidden, half-made file behind. If that cleanup fails too, the
+            // first error is still the one that comes out, with the cleanup failure attached to it.
+            try {
+                resolver.delete(uri, null, null)
+            } catch (cleanup: Exception) {
+                e.addSuppressed(cleanup)
+            }
             throw e
         }
         return uri
@@ -83,13 +99,24 @@ internal class CsvCharacterExporter(
         return FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
     }
 
-    private fun displayName(uri: Uri): String? = context.contentResolver.query(
-        uri,
-        arrayOf(OpenableColumns.DISPLAY_NAME),
-        null,
-        null,
-        null,
-    )?.use { cursor ->
-        if (cursor.moveToFirst()) cursor.getString(0) else null
+    // The file is already saved, so a failed lookup only costs the exact name: null, and the caller falls back.
+    private fun displayName(uri: Uri): String? = try {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }?.takeIf { it.isNotBlank() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
     }
 }

@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CharacterCsvTest {
-    private val header = "id,name,status,species,origin,episode_count,image_url\r\n"
+    private val header = "name,status,species,origin,episode_count\r\n"
     private val rick =
         Character(
             1,
@@ -21,18 +21,18 @@ class CharacterCsvTest {
     @Test
     fun `writes a header and one line per character`() {
         assertEquals(
-            header + "1,Rick Sanchez,Alive,Human,Earth (C-137),51,https://img/1.jpeg\r\n",
+            header + "Rick Sanchez,Alive,Human,Earth (C-137),51\r\n",
             CharacterCsv.format(listOf(rick)),
         )
     }
 
     @Test
-    fun `writes an unknown status and a missing picture`() {
+    fun `writes an unknown status`() {
         val morty =
             Character(2, "Morty Smith", CharacterStatus.UNKNOWN, "Human", "Earth (C-137)", "", 51)
 
         assertEquals(
-            header + "2,Morty Smith,Unknown,Human,Earth (C-137),51,\r\n",
+            header + "Morty Smith,Unknown,Human,Earth (C-137),51\r\n",
             CharacterCsv.format(listOf(morty)),
         )
     }
@@ -45,7 +45,7 @@ class CharacterCsvTest {
 
         assertEquals(
             header +
-                "1,Rick Sanchez,Alive,Human,\"Earth, Replacement Dimension\",51,https://img/1.jpeg\r\n",
+                "Rick Sanchez,Alive,Human,\"Earth, Replacement Dimension\",51\r\n",
             row,
         )
     }
@@ -56,7 +56,7 @@ class CharacterCsvTest {
 
         assertEquals(
             header +
-                "1,\"Rick \"\"the Smart\"\"\",Alive,Human,Earth (C-137),51,https://img/1.jpeg\r\n",
+                "\"Rick \"\"the Smart\"\"\",Alive,Human,Earth (C-137),51\r\n",
             row,
         )
     }
@@ -67,7 +67,7 @@ class CharacterCsvTest {
 
         assertEquals(
             header +
-                "1,Rick Sanchez,Alive,\"Human\nRobot\",Earth (C-137),51,https://img/1.jpeg\r\n",
+                "Rick Sanchez,Alive,\"Human\nRobot\",Earth (C-137),51\r\n",
             row,
         )
     }
@@ -83,7 +83,40 @@ class CharacterCsvTest {
 
         assertEquals(
             header +
-                "1,Rick Sanchez,Alive,\"Human\rRobot\",Earth (C-137),51,https://img/1.jpeg\r\n",
+                "Rick Sanchez,Alive,\"Human\rRobot\",Earth (C-137),51\r\n",
+            row,
+        )
+    }
+
+    @Test
+    fun `keeps a formula from running in a spreadsheet`() {
+        val row = CharacterCsv.format(
+            listOf(rick.copy(name = "=HYPERLINK(\"x\")", species = "+1", originName = "@SUM(A1)")),
+        )
+
+        assertEquals(
+            header +
+                "\"'=HYPERLINK(\"\"x\"\")\",Alive,'+1,'@SUM(A1),51\r\n",
+            row,
+        )
+    }
+
+    @Test
+    fun `marks a value that starts with a dash or a tab as text`() {
+        val row = CharacterCsv.format(listOf(rick.copy(name = "-", species = "\tHuman")))
+
+        assertEquals(
+            header + "'-,Alive,'\tHuman,Earth (C-137),51\r\n",
+            row,
+        )
+    }
+
+    @Test
+    fun `leaves a dash inside a value alone`() {
+        val row = CharacterCsv.format(listOf(rick.copy(name = "Rick C-137")))
+
+        assertEquals(
+            header + "Rick C-137,Alive,Human,Earth (C-137),51\r\n",
             row,
         )
     }

@@ -30,7 +30,11 @@ internal fun createRickAndMortyApi(
     baseUrl: String,
     callTimeout: Duration = 15.seconds,
 ): RickAndMortyApi {
-    val json = Json { ignoreUnknownKeys = true }
+    val json = Json {
+        ignoreUnknownKeys = true
+        // A null for a field with a default gets the default, like a missing field does.
+        coerceInputValues = true
+    }
     val client = OkHttpClient.Builder()
         .callTimeout(callTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
         .build()
