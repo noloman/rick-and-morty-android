@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A green portal: a soft glow with a spiral, kept inside the 66 dp safe zone (radius 33 around the centre). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M54,24 a30,30 0 1,1 0,60 a30,30 0 1,1 0,-60z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="30"
+                android:type="radial">
+                <item android:offset="0" android:color="#FF2F7A3A" />
+                <item android:offset="1" android:color="#002F7A3A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:translateX="-3"
+        android:translateY="1.5">
+        <path
+            android:pathData="M54,54 A3,3 0 0,1 60,54 A6,6 0 0,1 48,54 A9,9 0 0,1 66,54 A12,12 0 0,1 42,54 A15,15 0 0,1 72,54 A18,18 0 0,1 36,54 A21,21 0 0,1 78,54"
+            android:strokeWidth="4"
+            android:strokeColor="#97CE4C"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
