@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.luscii.rickandmorty"
+    namespace = "me.manulorenzo.rickandmorty"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.luscii.rickandmorty"
+        applicationId = "me.manulorenzo.rickandmorty"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1

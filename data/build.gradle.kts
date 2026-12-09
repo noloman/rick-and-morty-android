@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.luscii.rickandmorty.data"
+    namespace = "me.manulorenzo.rickandmorty.data"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
