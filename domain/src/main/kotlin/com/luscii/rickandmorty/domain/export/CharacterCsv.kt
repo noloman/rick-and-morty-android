@@ -55,9 +55,14 @@ object CharacterCsv {
         CharacterStatus.UNKNOWN -> "Unknown"
     }
 
+    // A spreadsheet runs a cell that starts with one of these as a formula, so such a value gets a leading
+    // apostrophe and opens as plain text (OWASP's advice against CSV injection): =1+1 -> '=1+1
+    private const val FORMULA_START = "=+-@\t\r"
+
     // A value with a comma, a quote or a line break goes inside quotes, and its own quotes are doubled:
     // Rick "the Smart" -> "Rick ""the Smart"""
-    private fun escape(value: String): String {
+    private fun escape(text: String): String {
+        val value = if (text.isNotEmpty() && text[0] in FORMULA_START) "'$text" else text
         val needsQuotes = value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }
         if (!needsQuotes) return value
         return "\"" + value.replace("\"", "\"\"") + "\""

@@ -73,6 +73,7 @@ The choices you're most likely to ask about, and why I made them:
 - The air date is dd/mm/yyyy because the assignment asks for it. In a real app I'd use the phone's own date format, with `DateTimeFormatter.ofLocalizedDate`.
 - java.time for dates and times, because the app is Android only and minSdk 26 has it built in. In a Kotlin Multiplatform project I'd use kotlinx-datetime and `kotlin.time`.
 - The episode cache (the Room database and the DataStore with the refresh time) is left out of Android's backup and of the move to a new phone. It's public data that one refresh downloads again, so backing it up only uses the user's backup space and brings back an old list. Everything else is still backed up, including CSV exports on Android 8 and 9, which stay in the app's own storage and are the user's own files.
+- CSV values that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'`, so a spreadsheet opens them as text instead of running them as a formula (OWASP's advice against CSV injection). None of today's characters needs it; it's there in case the API data ever does. The catch is that LibreOffice and Google Sheets may show the `'`.
 - ktlint through Spotless, in the Android Studio style, so the formatter and Android Studio's Reformat Code agree, and the import order is set in `.editorconfig` so Optimize Imports agrees too. CI fails on unformatted code, so formatting never shows up in a review.
 
 ## If I had more time

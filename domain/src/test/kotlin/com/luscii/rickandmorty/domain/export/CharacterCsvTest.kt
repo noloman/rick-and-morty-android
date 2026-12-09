@@ -89,6 +89,39 @@ class CharacterCsvTest {
     }
 
     @Test
+    fun `keeps a formula from running in a spreadsheet`() {
+        val row = CharacterCsv.format(
+            listOf(rick.copy(name = "=HYPERLINK(\"x\")", species = "+1", originName = "@SUM(A1)")),
+        )
+
+        assertEquals(
+            header +
+                "1,\"'=HYPERLINK(\"\"x\"\")\",Alive,'+1,'@SUM(A1),51,https://img/1.jpeg\r\n",
+            row,
+        )
+    }
+
+    @Test
+    fun `marks a value that starts with a dash or a tab as text`() {
+        val row = CharacterCsv.format(listOf(rick.copy(name = "-", species = "\tHuman")))
+
+        assertEquals(
+            header + "1,'-,Alive,'\tHuman,Earth (C-137),51,https://img/1.jpeg\r\n",
+            row,
+        )
+    }
+
+    @Test
+    fun `leaves a dash inside a value alone`() {
+        val row = CharacterCsv.format(listOf(rick.copy(name = "Rick C-137")))
+
+        assertEquals(
+            header + "1,Rick C-137,Alive,Human,Earth (C-137),51,https://img/1.jpeg\r\n",
+            row,
+        )
+    }
+
+    @Test
     fun `names the file after the character`() {
         assertEquals("Rick Sanchez.csv", CharacterCsv.fileName(rick))
     }
