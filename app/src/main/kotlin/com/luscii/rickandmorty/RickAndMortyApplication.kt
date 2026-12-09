@@ -12,7 +12,7 @@ class RickAndMortyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         startKoin {
-            androidLogger()
+            if (BuildConfig.DEBUG) androidLogger()
             androidContext(this@RickAndMortyApplication)
             workManagerFactory()
             modules(appModule)
