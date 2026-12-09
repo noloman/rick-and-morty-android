@@ -43,14 +43,16 @@ internal class CsvCharacterExporter(
             }
             // Downloads renames a second copy to "Rick Sanchez (1).csv", so ask for the name it really got.
             ExportResult.Saved(uri.toString(), displayName(uri) ?: fileName)
+        } catch (e: CancellationException) {
+            // A cancellation is an IllegalStateException too, so it has to go out before the catches below.
+            throw e
         } catch (_: IOException) {
             ExportResult.Failed
         } catch (_: SecurityException) {
             ExportResult.Failed
         } catch (_: IllegalArgumentException) {
             ExportResult.Failed
-        } catch (e: IllegalStateException) {
-            if (e is CancellationException) throw e
+        } catch (_: IllegalStateException) {
             ExportResult.Failed
         }
     }
@@ -108,12 +110,13 @@ internal class CsvCharacterExporter(
         )?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }?.takeIf { it.isNotBlank() }
+    } catch (e: CancellationException) {
+        throw e
     } catch (_: SecurityException) {
         null
     } catch (_: IllegalArgumentException) {
         null
-    } catch (e: IllegalStateException) {
-        if (e is CancellationException) throw e
+    } catch (_: IllegalStateException) {
         null
     }
 }
