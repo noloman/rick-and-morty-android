@@ -3,11 +3,14 @@ package com.luscii.rickandmorty.domain.export
 import com.luscii.rickandmorty.domain.model.Character
 import com.luscii.rickandmorty.domain.model.CharacterStatus
 
-/** Turns characters into CSV text (RFC 4180): a header line, then one line per character. */
+/**
+ * Turns characters into CSV text (RFC 4180): a header line, then one line per character, with exactly the details the
+ * brief asks for: name, status, species, origin and episode count.
+ */
 object CharacterCsv {
     const val MIME_TYPE = "text/csv"
 
-    private const val HEADER = "id,name,status,species,origin,episode_count,image_url"
+    private const val HEADER = "name,status,species,origin,episode_count"
 
     // RFC 4180 ends every line, the last one too, with CRLF.
     private const val LINE_END = "\r\n"
@@ -38,13 +41,11 @@ object CharacterCsv {
 
     private fun row(character: Character): String {
         val values = listOf(
-            character.id.toString(),
             character.name,
             statusLabel(character.status),
             character.species,
             character.originName,
             character.episodeCount.toString(),
-            character.imageUrl,
         )
         return values.joinToString(",") { escape(it) }
     }
