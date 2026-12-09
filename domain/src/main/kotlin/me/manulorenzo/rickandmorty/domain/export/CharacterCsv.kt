@@ -4,8 +4,8 @@ import me.manulorenzo.rickandmorty.domain.model.Character
 import me.manulorenzo.rickandmorty.domain.model.CharacterStatus
 
 /**
- * Turns characters into CSV text (RFC 4180): a header line, then one line per character, with exactly the details the
- * brief asks for: name, status, species, origin and episode count.
+ * Turns characters into CSV text (RFC 4180): a header line, then one line per character, with the details the character
+ * screen shows: name, status, species, origin and episode count.
  */
 object CharacterCsv {
     const val MIME_TYPE = "text/csv"
